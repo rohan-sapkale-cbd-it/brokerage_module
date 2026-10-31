@@ -18,6 +18,15 @@ export const globalUiState = {
   brokerModalId: ref(''),
   isRateModalOpen: ref(false),
   rateModalId: ref(''),
+  isDollarModalOpen: ref(false),
+}
+
+export function openGlobalDollarModal() {
+  globalUiState.isDollarModalOpen.value = true
+}
+
+export function closeGlobalDollarModal() {
+  globalUiState.isDollarModalOpen.value = false
 }
 
 export function openGlobalBrokerModal(brokerId = '') {
@@ -92,6 +101,10 @@ export function handleEscape() {
   }
   if (globalUiState.isRateModalOpen.value) {
     globalUiState.isRateModalOpen.value = false
+    return
+  }
+  if (globalUiState.isDollarModalOpen.value) {
+    globalUiState.isDollarModalOpen.value = false
     return
   }
   // 3. Help or Date modal

@@ -73,6 +73,38 @@
     </div>
 
     <div class="meta">
+      <!-- Dollar Rate Ticker & Converter Trigger -->
+      <button
+        type="button"
+        class="dollar-rate-ticker-btn"
+        :title="'1 USD = ₹' + dollarState.rate.toFixed(2) + ' · Click to open Dollar Converter (Alt+D)'"
+        @click="openDollarConverter"
+      >
+        <span class="ticker-pulse"></span>
+        <span class="ticker-icon">💵</span>
+        <span class="ticker-val">$1 = ₹{{ dollarState.rate.toFixed(2) }}</span>
+      </button>
+
+      <!-- Currency Switcher Pill -->
+      <div class="currency-mode-pill" title="Toggle active display currency (₹ INR / $ USD)">
+        <button
+          type="button"
+          class="curr-btn"
+          :class="{ active: currencyMode === 'INR' }"
+          @click="setCurrencyMode('INR')"
+        >
+          ₹
+        </button>
+        <button
+          type="button"
+          class="curr-btn"
+          :class="{ active: currencyMode === 'USD' }"
+          @click="setCurrencyMode('USD')"
+        >
+          $
+        </button>
+      </div>
+
       <span class="user-name">👤 {{ userName }}</span>
       <span class="today-date">📅 {{ formattedDate }}</span>
 
@@ -104,6 +136,13 @@ import { useRouter } from 'vue-router'
 import { bootState } from '../../composables/useFrappeApi'
 import { globalUiState, openGlobalBrokerModal, openGlobalRateModal, showToast } from '../../composables/useKeyboardEngine'
 import { useTheme } from '../../composables/useTheme'
+import {
+  dollarState,
+  currencyMode,
+  openDollarConverter,
+  setCurrencyMode,
+  toggleCurrencyMode,
+} from '../../composables/useDollarRate'
 
 const router = useRouter()
 const { isDarkMode, toggleTheme } = useTheme()
@@ -134,6 +173,27 @@ const searchContainerRef = ref(null)
 const resultsListRef = ref(null)
 
 const allFeatures = [
+  {
+    id: 'tool-dollar-converter',
+    title: 'Dollar Converter & Daily Rate Desk',
+    category: 'Tools',
+    categoryClass: 'badge-purple',
+    description: 'Live USD to INR currency converter & daily auto-sync exchange rate',
+    action: () => openDollarConverter(),
+    icon: '💵',
+    shortcut: 'Alt+D',
+    keywords: 'dollar usd inr converter exchange rate currency forex daily conversion',
+  },
+  {
+    id: 'tool-toggle-currency',
+    title: 'Toggle View Currency Mode (₹ INR / $ USD)',
+    category: 'Tools',
+    categoryClass: 'badge-blue',
+    description: 'Switch Brokerage Desk view mode between Indian Rupees (₹) and US Dollars ($)',
+    action: () => toggleCurrencyMode(),
+    icon: '🌐',
+    keywords: 'currency toggle usd inr dollar rupee switch view mode',
+  },
   {
     id: 'voucher-purchase',
     title: 'Purchase Voucher Entry',
@@ -354,14 +414,23 @@ const onGlobalSearchTriggered = () => {
   openSearch()
 }
 
+const handleTopBarKeyDown = (e) => {
+  if (e.altKey && (e.key === 'd' || e.key === 'D')) {
+    e.preventDefault()
+    openDollarConverter()
+  }
+}
+
 onMounted(() => {
   document.addEventListener('click', handleDocumentClick)
+  window.addEventListener('keydown', handleTopBarKeyDown)
   window.addEventListener('focus-global-search', onGlobalSearchTriggered)
   window.addEventListener('close-global-search', closeSearch)
 })
 
 onUnmounted(() => {
   document.removeEventListener('click', handleDocumentClick)
+  window.removeEventListener('keydown', handleTopBarKeyDown)
   window.removeEventListener('focus-global-search', onGlobalSearchTriggered)
   window.removeEventListener('close-global-search', closeSearch)
 })
@@ -615,6 +684,86 @@ onUnmounted(() => {
 .theme-toggle-btn:hover {
   background: rgba(255, 255, 255, 0.22);
   border-color: rgba(255, 255, 255, 0.4);
+}
+
+/* Dollar Ticker Button */
+.dollar-rate-ticker-btn {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(14, 165, 233, 0.2) 100%);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: #a7f3d0;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.dollar-rate-ticker-btn:hover {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.35) 0%, rgba(14, 165, 233, 0.35) 100%);
+  border-color: #34d399;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.ticker-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 6px #34d399;
+  display: inline-block;
+  animation: pulseRate 2s infinite;
+}
+
+@keyframes pulseRate {
+  0% { transform: scale(0.95); opacity: 0.8; }
+  50% { transform: scale(1.3); opacity: 1; }
+  100% { transform: scale(0.95); opacity: 0.8; }
+}
+
+.ticker-icon {
+  font-size: 13px;
+}
+
+.ticker-val {
+  font-family: var(--font-mono);
+  letter-spacing: -0.2px;
+}
+
+/* Currency Mode Switcher Pill */
+.currency-mode-pill {
+  display: flex;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 5px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.curr-btn {
+  background: transparent;
+  border: none;
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.curr-btn:hover {
+  color: #fff;
+}
+
+.curr-btn.active {
+  background: #3b82f6;
+  color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 </style>
 

@@ -7,6 +7,7 @@ export const bootState = reactive({
   companies: [],
   defaultCompany: '',
   today: new Date().toISOString().split('T')[0],
+  dollarRate: null,
   isBooted: false,
 })
 
@@ -84,6 +85,7 @@ export function useFrappeApi() {
       bootState.companies = data.companies || []
       bootState.defaultCompany = data.default_company || (data.companies?.[0]?.name || '')
       bootState.today = data.today || new Date().toISOString().split('T')[0]
+      bootState.dollarRate = data.dollar_rate || null
       csrfToken.value = data.csrf_token || ''
       bootState.isBooted = true
     } catch (e) {

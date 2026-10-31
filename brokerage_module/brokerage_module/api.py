@@ -351,6 +351,7 @@ def get_boot():
         "default_company": default_company,
         "csrf_token": csrf_token,
         "today": nowdate(),
+        "dollar_rate": get_dollar_rate(),
     }
 
 
@@ -1862,6 +1863,229 @@ def settle_sales_entry(voucher_id=None, settled_trade_amount=None, settled_broke
         "settled_brokerage": doc.settled_brokerage,
         "outstanding_brokerage": doc.outstanding_brokerage,
     }
+
+
+# ==============================================================================
+# USD / INR EXCHANGE RATE CONVERTER & DAILY AUTO-SYNC
+# ==============================================================================
+
+def fetch_live_usd_inr_rate():
+    """
+    Fetches real-time USD to INR exchange rate.
+    Primary: Frankfurter (Official European Central Bank daily exchange rates)
+    Fallback: Open Exchange Rates (open.er-api.com)
+    """
+    import requests
+
+    # 1. Primary: Frankfurter API
+    try:
+        res = requests.get(
+            "https://api.frankfurter.app/latest?from=USD&to=INR",
+            timeout=8,
+            headers={"User-Agent": "ERPNext-BrokerageModule/1.0"}
+        )
+        if res.status_code == 200:
+            data = res.json()
+            rate = flt(data.get("rates", {}).get("INR"), 4)
+            rate_date = data.get("date") or nowdate()
+            if rate > 0:
+                return {
+                    "rate": rate,
+                    "date": rate_date,
+                    "source": "Frankfurter API / European Central Bank",
+                    "status": "Active"
+                }
+    except Exception as e:
+        frappe.log_error(f"Frankfurter API error: {e}", "Dollar Rate Fetch")
+
+    # 2. Fallback: Open ER API
+    try:
+        res = requests.get(
+            "https://open.er-api.com/v6/latest/USD",
+            timeout=8,
+            headers={"User-Agent": "ERPNext-BrokerageModule/1.0"}
+        )
+        if res.status_code == 200:
+            data = res.json()
+            rate = flt(data.get("rates", {}).get("INR"), 4)
+            rate_date = (data.get("time_last_update_utc") or "")[:10] or nowdate()
+            if rate > 0:
+                return {
+                    "rate": rate,
+                    "date": rate_date,
+                    "source": "Open Exchange Rates (open.er-api.com)",
+                    "status": "Fallback"
+                }
+    except Exception as e:
+        frappe.log_error(f"Open ER API error: {e}", "Dollar Rate Fetch")
+
+    return None
+
+
+def sync_erpnext_currency_exchange(rate, rate_date):
+    """
+    Syncs the fetched USD to INR rate into ERPNext standard Currency Exchange doctype.
+    """
+    if not frappe.db.exists("DocType", "Currency Exchange"):
+        return
+
+    try:
+        rate_date = rate_date or nowdate()
+        existing = frappe.db.get_value(
+            "Currency Exchange",
+            {
+                "date": rate_date,
+                "from_currency": "USD",
+                "to_currency": "INR",
+                "for_buying": 1,
+                "for_selling": 1,
+            },
+            "name"
+        )
+        if existing:
+            frappe.db.set_value("Currency Exchange", existing, "exchange_rate", flt(rate, 4))
+        else:
+            doc = frappe.get_doc({
+                "doctype": "Currency Exchange",
+                "date": rate_date,
+                "from_currency": "USD",
+                "to_currency": "INR",
+                "exchange_rate": flt(rate, 4),
+                "for_buying": 1,
+                "for_selling": 1,
+            })
+            doc.insert(ignore_permissions=True)
+    except Exception as e:
+        frappe.log_error(f"sync_erpnext_currency_exchange error: {e}", "Dollar Rate Sync")
+
+
+def update_daily_usd_rate(force=False):
+    """
+    Scheduled daily task and manual update routine.
+    Fetches latest USD/INR rate and updates Dollar Rate Settings and Currency Exchange.
+    """
+    try:
+        if not frappe.db.exists("DocType", "Dollar Rate Settings"):
+            return None
+
+        settings = frappe.get_single("Dollar Rate Settings")
+
+        # If manual override is enabled and not a force refresh, skip external update
+        if not force and getattr(settings, "manual_override", 0):
+            return {
+                "rate": flt(settings.usd_to_inr_rate, 4),
+                "inr_to_usd": flt(settings.inr_to_usd_rate, 6),
+                "date": str(settings.last_sync_date or nowdate()),
+                "last_updated": str(settings.last_sync_datetime or ""),
+                "source": settings.api_source or "Manual Override",
+                "status": "Manual Override",
+            }
+
+        fetch_result = fetch_live_usd_inr_rate()
+        if fetch_result and fetch_result.get("rate"):
+            rate = fetch_result["rate"]
+            rate_date = fetch_result.get("date") or nowdate()
+            source = fetch_result.get("source")
+            status = fetch_result.get("status", "Active")
+
+            settings.usd_to_inr_rate = flt(rate, 4)
+            settings.inr_to_usd_rate = round(1.0 / flt(rate), 6)
+            settings.last_sync_datetime = now()
+            settings.last_sync_date = rate_date
+            settings.api_source = source
+            settings.status = status
+            settings.save(ignore_permissions=True)
+
+            sync_erpnext_currency_exchange(rate, rate_date)
+            frappe.db.commit()
+
+            return {
+                "rate": settings.usd_to_inr_rate,
+                "inr_to_usd": settings.inr_to_usd_rate,
+                "date": str(settings.last_sync_date),
+                "last_updated": str(settings.last_sync_datetime),
+                "source": settings.api_source,
+                "status": settings.status,
+                "updated": True,
+            }
+        else:
+            settings.status = "Fallback"
+            settings.save(ignore_permissions=True)
+            frappe.db.commit()
+    except Exception as e:
+        frappe.log_error(f"update_daily_usd_rate error: {e}", "Dollar Rate Settings")
+
+    return None
+
+
+@frappe.whitelist(methods=["GET", "POST"], allow_guest=True)
+def get_dollar_rate():
+    """
+    Returns current USD to INR exchange rate configuration.
+    Auto-updates if last sync date is not today and auto_update_daily is enabled.
+    """
+    try:
+        if not frappe.db.exists("DocType", "Dollar Rate Settings"):
+            return {
+                "rate": 94.95,
+                "inr_to_usd": 0.010532,
+                "date": nowdate(),
+                "last_updated": now(),
+                "source": "Default Fallback",
+                "status": "Active",
+            }
+
+        settings = frappe.get_single("Dollar Rate Settings")
+
+        today = nowdate()
+        needs_daily_update = (
+            getattr(settings, "auto_update_daily", 1)
+            and not getattr(settings, "manual_override", 0)
+            and (not settings.last_sync_date or str(settings.last_sync_date) != str(today))
+        )
+
+        if needs_daily_update:
+            try:
+                update_daily_usd_rate(force=False)
+                settings = frappe.get_single("Dollar Rate Settings")
+            except Exception:
+                pass
+
+        rate = flt(settings.usd_to_inr_rate or 94.95, 4)
+        inr_to_usd = flt(settings.inr_to_usd_rate or (round(1.0 / rate, 6) if rate else 0.010532), 6)
+
+        return {
+            "rate": rate,
+            "inr_to_usd": inr_to_usd,
+            "date": str(settings.last_sync_date or today),
+            "last_updated": str(settings.last_sync_datetime or ""),
+            "auto_update_daily": getattr(settings, "auto_update_daily", 1),
+            "manual_override": getattr(settings, "manual_override", 0),
+            "source": settings.api_source or "Frankfurter API / European Central Bank",
+            "status": settings.status or "Active",
+        }
+    except Exception as e:
+        frappe.log_error(f"get_dollar_rate error: {e}", "Dollar Rate Settings")
+        return {
+            "rate": 94.95,
+            "inr_to_usd": 0.010532,
+            "date": nowdate(),
+            "last_updated": now(),
+            "source": "Default Fallback",
+            "status": "Active",
+        }
+
+
+@frappe.whitelist(methods=["GET", "POST"])
+def refresh_dollar_rate():
+    """
+    Manual trigger to force-fetch latest USD/INR exchange rate from live API.
+    """
+    res = update_daily_usd_rate(force=True)
+    if not res:
+        return get_dollar_rate()
+    return res
+
 
 
 

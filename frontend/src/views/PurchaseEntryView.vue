@@ -105,15 +105,41 @@
                 </span>
                 <span class="badge badge-blue" style="font-size: 11px;">Multi-Commodity Voucher</span>
               </div>
-              <button
-                type="button"
-                class="btn btn-sm btn-primary"
-                style="font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;"
-                @click="addRow"
-              >
-                <span>➕ Add Commodity / Item</span>
-                <kbd style="background: rgba(255,255,255,0.25); color: #fff; border: none; font-size: 10px;">Alt+A</kbd>
-              </button>
+              
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <!-- Currency Selector Pill -->
+                <div style="display: inline-flex; align-items: center; gap: 6px; background: var(--panel-soft); border: 1px solid var(--line); border-radius: 6px; padding: 2px 4px;">
+                  <span style="font-size: 11px; font-weight: 700; color: var(--muted); margin-left: 4px;">Currency:</span>
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    :class="currencyMode === 'INR' ? 'btn-primary' : 'btn-secondary'"
+                    style="font-size: 11px; padding: 2px 7px;"
+                    @click="setCurrencyMode('INR')"
+                  >
+                    ₹ INR
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    :class="currencyMode === 'USD' ? 'btn-primary' : 'btn-secondary'"
+                    style="font-size: 11px; padding: 2px 7px;"
+                    @click="setCurrencyMode('USD')"
+                  >
+                    $ USD (Rate: ₹{{ dollarState.rate.toFixed(2) }})
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary"
+                  style="font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;"
+                  @click="addRow"
+                >
+                  <span>➕ Add Commodity / Item</span>
+                  <kbd style="background: rgba(255,255,255,0.25); color: #fff; border: none; font-size: 10px;">Alt+A</kbd>
+                </button>
+              </div>
             </div>
 
             <!-- Items Table -->
@@ -126,11 +152,11 @@
                     <th style="min-width: 100px;">Group</th>
                     <th style="width: 105px; text-align: right;">Qty (Qtl) *</th>
                     <th style="width: 85px; text-align: right;">Bags</th>
-                    <th style="width: 110px; text-align: right;">Rate (₹) *</th>
-                    <th style="width: 120px; text-align: right;">Trade (₹)</th>
+                    <th style="width: 110px; text-align: right;">Rate ({{ currencySymbol }}) *</th>
+                    <th style="width: 120px; text-align: right;">Trade ({{ currencySymbol }})</th>
                     <th style="width: 80px; text-align: right;">GST %</th>
                     <th style="min-width: 190px;">Brokerage Terms *</th>
-                    <th style="width: 110px; text-align: right;">Brokerage (₹)</th>
+                    <th style="width: 110px; text-align: right;">Brokerage ({{ currencySymbol }})</th>
                     <th style="width: 44px; text-align: center;">✕</th>
                   </tr>
                 </thead>
@@ -204,11 +230,17 @@
                         @input="() => calculateRow(row)"
                         @keydown.enter.prevent="() => focusRowField(idx, 'gst_rate')"
                       />
+                      <div v-if="row.rate" style="font-size: 10px; color: var(--muted); margin-top: 2px; text-align: right;">
+                        {{ currencyMode === 'USD' ? '₹' + formatCurrency(row.rate * dollarState.rate) : '$' + formatUsd(row.rate / dollarState.rate) }}
+                      </div>
                     </td>
 
                     <!-- Trade Subtotal -->
                     <td style="text-align: right; vertical-align: middle; font-weight: 700; color: var(--navy); padding: 6px 8px;">
-                      ₹{{ formatCurrency(row.trade_amount) }}
+                      {{ formatMoney(row.trade_amount) }}
+                      <div v-if="currencyMode === 'USD'" style="font-size: 10px; color: var(--muted);">
+                        ₹{{ formatCurrency(row.trade_amount) }}
+                      </div>
                     </td>
 
                     <!-- GST % -->
@@ -253,7 +285,10 @@
 
                     <!-- Brokerage Amount -->
                     <td style="text-align: right; vertical-align: middle; font-weight: 800; color: var(--green); padding: 6px 8px;">
-                      ₹{{ formatCurrency(row.brokerage_amount) }}
+                      {{ formatMoney(row.brokerage_amount) }}
+                      <div v-if="currencyMode === 'USD'" style="font-size: 10px; color: var(--muted);">
+                        ₹{{ formatCurrency(row.brokerage_amount) }}
+                      </div>
                     </td>
 
                     <!-- Delete Row Button -->
@@ -285,29 +320,41 @@
               </div>
 
               <div>
-                <div style="font-size: 11px; text-transform: uppercase; color: var(--navy); font-weight: 700;">Trade Subtotal</div>
+                <div style="font-size: 11px; text-transform: uppercase; color: var(--navy); font-weight: 700;">Trade Subtotal ({{ currencySymbol }})</div>
                 <div style="font-size: 16px; font-weight: 800; color: var(--navy);">
+                  {{ formatMoney(totalTradeAmount) }}
+                </div>
+                <div v-if="currencyMode === 'USD'" style="font-size: 11px; color: var(--muted);">
                   ₹ {{ formatCurrency(totalTradeAmount) }}
                 </div>
               </div>
 
               <div>
-                <div style="font-size: 11px; text-transform: uppercase; color: #166534; font-weight: 700;">Total GST</div>
+                <div style="font-size: 11px; text-transform: uppercase; color: #166534; font-weight: 700;">Total GST ({{ currencySymbol }})</div>
                 <div style="font-size: 16px; font-weight: 800; color: #166534;">
+                  {{ formatMoney(totalGstAmount) }}
+                </div>
+                <div v-if="currencyMode === 'USD'" style="font-size: 11px; color: var(--muted);">
                   ₹ {{ formatCurrency(totalGstAmount) }}
                 </div>
               </div>
 
               <div>
-                <div style="font-size: 11px; text-transform: uppercase; color: var(--blue); font-weight: 700;">Grand Invoice Total</div>
+                <div style="font-size: 11px; text-transform: uppercase; color: var(--blue); font-weight: 700;">Grand Invoice Total ({{ currencySymbol }})</div>
                 <div style="font-size: 18px; font-weight: 800; color: var(--blue);">
+                  {{ formatMoney(totalGrandAmount) }}
+                </div>
+                <div v-if="currencyMode === 'USD'" style="font-size: 11px; color: var(--muted);">
                   ₹ {{ formatCurrency(totalGrandAmount) }}
                 </div>
               </div>
 
               <div style="text-align: right;">
-                <div style="font-size: 11px; text-transform: uppercase; color: var(--green); font-weight: 700;">Brokerage Payable</div>
+                <div style="font-size: 11px; text-transform: uppercase; color: var(--green); font-weight: 700;">Brokerage Payable ({{ currencySymbol }})</div>
                 <div style="font-size: 18px; font-weight: 800; color: var(--green);">
+                  {{ formatMoney(totalBrokerageAmount) }}
+                </div>
+                <div v-if="currencyMode === 'USD'" style="font-size: 11px; color: var(--muted);">
                   ₹ {{ formatCurrency(totalBrokerageAmount) }}
                 </div>
               </div>
@@ -360,11 +407,23 @@ import { ref, reactive, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useFrappeApi, bootState } from '../composables/useFrappeApi'
 import { openConfirm, showToast, openGlobalBrokerModal } from '../composables/useKeyboardEngine'
+import { useDollarRate, currencyMode, dollarState, setCurrencyMode } from '../composables/useDollarRate'
 import TypeaheadSelect from '../components/TypeaheadSelect.vue'
 import MenuPanel from '../components/common/MenuPanel.vue'
 
 const router = useRouter()
 const { searchEntities, getBrokerItemRate, savePurchaseEntry } = useFrappeApi()
+const { toUsd, formatUsd } = useDollarRate()
+
+const currencySymbol = computed(() => currencyMode.value === 'USD' ? '$' : '₹')
+
+const formatMoney = (val) => {
+  const n = Number(val) || 0
+  if (currencyMode.value === 'USD') {
+    return `$ ${formatUsd(toUsd(n))}`
+  }
+  return `₹ ${formatCurrency(n)}`
+}
 
 // Field refs for Enter traversal
 const postingDateInput = ref(null)
@@ -667,7 +726,7 @@ const promptSubmit = () => {
   }
 
   const title = 'Accept Purchase Voucher?'
-  const body = `Record Purchase of ${totalQuantity.value} Qtl across ${items.value.length} commodities (Grand Total: ₹${formatCurrency(totalGrandAmount.value)}, Brokerage: ₹${formatCurrency(totalBrokerageAmount.value)}) for Broker ${form.broker_name || form.broker}?`
+  const body = `Record Purchase of ${totalQuantity.value} Qtl across ${items.value.length} commodities (Grand Total: ${formatMoney(totalGrandAmount.value)}, Brokerage: ${formatMoney(totalBrokerageAmount.value)}) for Broker ${form.broker_name || form.broker}?`
   openConfirm(title, body, submitEntry)
 }
 

@@ -1,0 +1,131 @@
+{
+ "actions": [],
+ "creation": "2026-10-31 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "section_rate",
+  "usd_to_inr_rate",
+  "inr_to_usd_rate",
+  "column_break_1",
+  "last_sync_datetime",
+  "last_sync_date",
+  "section_automation",
+  "auto_update_daily",
+  "manual_override",
+  "column_break_2",
+  "api_source",
+  "status",
+  "section_notes",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "section_rate",
+   "fieldtype": "Section Break",
+   "label": "Exchange Rate"
+  },
+  {
+   "default": "94.95",
+   "description": "Indian Rupees per 1 US Dollar (e.g. 94.95)",
+   "fieldname": "usd_to_inr_rate",
+   "fieldtype": "Float",
+   "label": "USD to INR Rate (₹)",
+   "precision": "4",
+   "reqd": 1
+  },
+  {
+   "default": "0.0105",
+   "fieldname": "inr_to_usd_rate",
+   "fieldtype": "Float",
+   "label": "INR to USD Rate ($)",
+   "precision": "6",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "last_sync_datetime",
+   "fieldtype": "Datetime",
+   "label": "Last Updated At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_sync_date",
+   "fieldtype": "Date",
+   "label": "Rate Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_automation",
+   "fieldtype": "Section Break",
+   "label": "Daily Sync Settings"
+  },
+  {
+   "default": "1",
+   "fieldname": "auto_update_daily",
+   "fieldtype": "Check",
+   "label": "Auto-Update Rate Daily via Scheduled Task"
+  },
+  {
+   "default": "0",
+   "description": "If enabled, auto-sync will not overwrite your manual rate",
+   "fieldname": "manual_override",
+   "fieldtype": "Check",
+   "label": "Manual Override (Lock Custom Rate)"
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Frankfurter API / European Central Bank",
+   "fieldname": "api_source",
+   "fieldtype": "Data",
+   "label": "API Source",
+   "read_only": 1
+  },
+  {
+   "default": "Active",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Active\nFallback\nError",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_notes",
+   "fieldtype": "Section Break",
+   "label": "Notes & Details"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-10-31 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Brokerage Module",
+ "name": "Dollar Rate Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

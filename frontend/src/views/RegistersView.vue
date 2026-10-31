@@ -90,6 +90,29 @@
             </div>
 
             <div class="register-top-actions">
+              <!-- Dollar / Rupee Currency Selector -->
+              <div class="register-currency-toggle" title="Switch Register Currency View (USD / INR)">
+                <span class="curr-toggle-label">Currency:</span>
+                <div class="curr-pill-box">
+                  <button
+                    type="button"
+                    class="btn btn-sm curr-select-btn"
+                    :class="currencyMode === 'INR' ? 'btn-primary' : 'btn-secondary'"
+                    @click="setCurrencyMode('INR')"
+                  >
+                    ₹ INR
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm curr-select-btn"
+                    :class="currencyMode === 'USD' ? 'btn-primary' : 'btn-secondary'"
+                    @click="setCurrencyMode('USD')"
+                  >
+                    $ USD (Rate: ₹{{ dollarState.rate.toFixed(2) }})
+                  </button>
+                </div>
+              </div>
+
               <button
                 type="button"
                 class="btn btn-sm btn-success"
@@ -172,29 +195,41 @@
             </div>
 
             <div class="register-metric-card">
-              <div class="metric-card-label">Taxable Subtotal</div>
+              <div class="metric-card-label">Taxable Subtotal ({{ currencySymbol }})</div>
               <div class="metric-card-val navy-val">
+                {{ formatMoney(overallTotals.taxable) }}
+              </div>
+              <div v-if="currencyMode === 'USD'" class="metric-sub-val">
                 ₹ {{ formatCurrency(overallTotals.taxable) }}
               </div>
             </div>
 
             <div class="register-metric-card metric-card-gst">
-              <div class="metric-card-label green-text">Total Tax (GST)</div>
+              <div class="metric-card-label green-text">Total Tax (GST) ({{ currencySymbol }})</div>
               <div class="metric-card-val green-text">
+                {{ formatMoney(overallTotals.tax) }}
+              </div>
+              <div v-if="currencyMode === 'USD'" class="metric-sub-val">
                 ₹ {{ formatCurrency(overallTotals.tax) }}
               </div>
             </div>
 
             <div class="register-metric-card metric-card-grand">
-              <div class="metric-card-label blue-text">Grand Total</div>
+              <div class="metric-card-label blue-text">Grand Total ({{ currencySymbol }})</div>
               <div class="metric-card-val blue-text">
+                {{ formatMoney(overallTotals.total) }}
+              </div>
+              <div v-if="currencyMode === 'USD'" class="metric-sub-val">
                 ₹ {{ formatCurrency(overallTotals.total) }}
               </div>
             </div>
 
             <div class="register-metric-card metric-card-brokerage">
-              <div class="metric-card-label brk-text">Total Brokerage</div>
+              <div class="metric-card-label brk-text">Total Brokerage ({{ currencySymbol }})</div>
               <div class="metric-card-val brk-text">
+                {{ formatMoney(overallTotals.brokerage) }}
+              </div>
+              <div v-if="currencyMode === 'USD'" class="metric-sub-val">
                 ₹ {{ formatCurrency(overallTotals.brokerage) }}
               </div>
             </div>
@@ -218,13 +253,13 @@
                   <th style="min-width: 200px;">Item Name</th>
                   <th style="min-width: 95px; text-align: right;">No of Pkgs</th>
                   <th style="min-width: 120px; text-align: right;">Weight in Qtls.</th>
-                  <th style="min-width: 110px; text-align: right;">Rate per qtls</th>
-                  <th style="min-width: 125px; text-align: right;">Taxable Amt</th>
-                  <th style="min-width: 105px; text-align: right;">Tax Amt</th>
-                  <th style="min-width: 125px; text-align: right;">Total Amt</th>
+                  <th style="min-width: 110px; text-align: right;">Rate ({{ currencySymbol }})</th>
+                  <th style="min-width: 125px; text-align: right;">Taxable Amt ({{ currencySymbol }})</th>
+                  <th style="min-width: 105px; text-align: right;">Tax Amt ({{ currencySymbol }})</th>
+                  <th style="min-width: 125px; text-align: right;">Total Amt ({{ currencySymbol }})</th>
                   <th style="min-width: 110px; text-align: right;">Brokerage Rate</th>
                   <th style="min-width: 110px; text-align: center;">Per qtl/Bag %</th>
-                  <th style="min-width: 120px; text-align: right;">Brokerage Amt</th>
+                  <th style="min-width: 120px; text-align: right;">Brokerage Amt ({{ currencySymbol }})</th>
                 </tr>
               </thead>
               <tbody>
@@ -282,16 +317,16 @@
                       {{ formatNumber(l.quantity) }}
                     </td>
                     <td class="text-right">
-                      ₹{{ formatCurrency(l.rate) }}
+                      {{ formatMoney(l.rate) }}
                     </td>
                     <td class="text-right font-semibold navy-val">
-                      ₹{{ formatCurrency(l.taxable_amt) }}
+                      {{ formatMoney(l.taxable_amt) }}
                     </td>
                     <td class="text-right green-text">
-                      {{ l.tax_amt ? `₹${formatCurrency(l.tax_amt)}` : '—' }}
+                      {{ l.tax_amt ? formatMoney(l.tax_amt) : '—' }}
                     </td>
                     <td class="text-right font-bold blue-text">
-                      ₹{{ formatCurrency(l.total_amt) }}
+                      {{ formatMoney(l.total_amt) }}
                     </td>
                     <td class="text-right font-mono">
                       {{ l.brokerage_rate }}
@@ -306,7 +341,7 @@
                       </span>
                     </td>
                     <td class="text-right font-extrabold brk-text">
-                      ₹{{ formatCurrency(l.brokerage_amt) }}
+                      {{ formatMoney(l.brokerage_amt) }}
                     </td>
                   </tr>
 
@@ -324,18 +359,18 @@
                     </td>
                     <td></td>
                     <td class="text-right totals-val font-bold navy-val">
-                      ₹{{ formatCurrency(grp.totals.taxable) }}
+                      {{ formatMoney(grp.totals.taxable) }}
                     </td>
                     <td class="text-right totals-val font-bold green-text">
-                      {{ grp.totals.tax ? `₹${formatCurrency(grp.totals.tax)}` : '—' }}
+                      {{ grp.totals.tax ? formatMoney(grp.totals.tax) : '—' }}
                     </td>
                     <td class="text-right totals-val font-extrabold blue-text">
-                      ₹{{ formatCurrency(grp.totals.total) }}
+                      {{ formatMoney(grp.totals.total) }}
                     </td>
                     <td></td>
                     <td></td>
                     <td class="text-right totals-val font-extrabold brk-text">
-                      ₹{{ formatCurrency(grp.totals.brokerage) }}
+                      {{ formatMoney(grp.totals.brokerage) }}
                     </td>
                   </tr>
                 </template>
@@ -353,18 +388,18 @@
                   </td>
                   <td></td>
                   <td class="text-right overall-totals-val">
-                    ₹{{ formatCurrency(overallTotals.taxable) }}
+                    {{ formatMoney(overallTotals.taxable) }}
                   </td>
                   <td class="text-right overall-totals-val" style="color: #86efac;">
-                    ₹{{ formatCurrency(overallTotals.tax) }}
+                    {{ formatMoney(overallTotals.tax) }}
                   </td>
                   <td class="text-right overall-totals-val" style="color: #93c5fd;">
-                    ₹{{ formatCurrency(overallTotals.total) }}
+                    {{ formatMoney(overallTotals.total) }}
                   </td>
                   <td></td>
                   <td></td>
                   <td class="text-right overall-totals-val" style="color: #4ade80;">
-                    ₹{{ formatCurrency(overallTotals.brokerage) }}
+                    {{ formatMoney(overallTotals.brokerage) }}
                   </td>
                 </tr>
               </tbody>
@@ -380,10 +415,10 @@
                   <th style="min-width: 140px;">Voucher No.</th>
                   <th style="min-width: 220px;">Party Name</th>
                   <th style="min-width: 180px;">Broker</th>
-                  <th style="min-width: 130px; text-align: right;">Taxable Amount</th>
-                  <th style="min-width: 110px; text-align: right;">GST Amount</th>
-                  <th style="min-width: 130px; text-align: right;">Total Amount</th>
-                  <th style="min-width: 120px; text-align: right;">Brokerage</th>
+                  <th style="min-width: 130px; text-align: right;">Taxable Amount ({{ currencySymbol }})</th>
+                  <th style="min-width: 110px; text-align: right;">GST Amount ({{ currencySymbol }})</th>
+                  <th style="min-width: 130px; text-align: right;">Total Amount ({{ currencySymbol }})</th>
+                  <th style="min-width: 120px; text-align: right;">Brokerage ({{ currencySymbol }})</th>
                   <th style="min-width: 90px; text-align: center;">Status</th>
                 </tr>
               </thead>
@@ -411,16 +446,16 @@
                     <div style="font-weight: 600; color: var(--navy);">{{ v.broker_name }}</div>
                   </td>
                   <td class="text-right font-semibold navy-val">
-                    ₹{{ formatCurrency(v.taxable_amount) }}
+                    {{ formatMoney(v.taxable_amount) }}
                   </td>
                   <td class="text-right green-text">
-                    {{ v.gst_amount ? `₹${formatCurrency(v.gst_amount)}` : '—' }}
+                    {{ v.gst_amount ? formatMoney(v.gst_amount) : '—' }}
                   </td>
                   <td class="text-right font-bold blue-text">
-                    ₹{{ formatCurrency(v.total_amount) }}
+                    {{ formatMoney(v.total_amount) }}
                   </td>
                   <td class="text-right font-extrabold brk-text">
-                    ₹{{ formatCurrency(v.brokerage_amount) }}
+                    {{ formatMoney(v.brokerage_amount) }}
                   </td>
                   <td style="text-align: center;">
                     <span class="badge badge-green">{{ v.status }}</span>
@@ -433,16 +468,16 @@
                     Total ({{ voucherSummaryList.length }} Vouchers):
                   </td>
                   <td class="text-right overall-totals-val">
-                    ₹{{ formatCurrency(overallTotals.taxable) }}
+                    {{ formatMoney(overallTotals.taxable) }}
                   </td>
                   <td class="text-right overall-totals-val" style="color: #86efac;">
-                    ₹{{ formatCurrency(overallTotals.tax) }}
+                    {{ formatMoney(overallTotals.tax) }}
                   </td>
                   <td class="text-right overall-totals-val" style="color: #93c5fd;">
-                    ₹{{ formatCurrency(overallTotals.total) }}
+                    {{ formatMoney(overallTotals.total) }}
                   </td>
                   <td class="text-right overall-totals-val" style="color: #4ade80;">
-                    ₹{{ formatCurrency(overallTotals.brokerage) }}
+                    {{ formatMoney(overallTotals.brokerage) }}
                   </td>
                   <td></td>
                 </tr>
@@ -478,7 +513,27 @@
               />
             </div>
 
-            <div class="filter-actions">
+            <div class="filter-actions" style="display: flex; gap: 8px; align-items: center;">
+              <div class="register-currency-toggle" title="Switch Currency View">
+                <div class="curr-pill-box">
+                  <button
+                    type="button"
+                    class="btn btn-sm curr-select-btn"
+                    :class="currencyMode === 'INR' ? 'btn-primary' : 'btn-secondary'"
+                    @click="setCurrencyMode('INR')"
+                  >
+                    ₹ INR
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm curr-select-btn"
+                    :class="currencyMode === 'USD' ? 'btn-primary' : 'btn-secondary'"
+                    @click="setCurrencyMode('USD')"
+                  >
+                    $ USD (Rate: ₹{{ dollarState.rate.toFixed(2) }})
+                  </button>
+                </div>
+              </div>
               <button type="button" class="btn btn-secondary btn-sm" @click="resetItemFilters">
                 Reset Filters
               </button>
@@ -500,7 +555,7 @@
                 {{ formatNumber(itemSummary.total_purchase_qty) }} Qtl
               </div>
               <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">
-                Trade: ₹{{ formatCurrency(itemSummary.total_purchase_trade) }}
+                Trade: {{ formatMoney(itemSummary.total_purchase_trade) }}
               </div>
             </div>
 
@@ -510,21 +565,21 @@
                 {{ formatNumber(itemSummary.total_sales_qty) }} Qtl
               </div>
               <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">
-                Trade: ₹{{ formatCurrency(itemSummary.total_sales_trade) }}
+                Trade: {{ formatMoney(itemSummary.total_sales_trade) }}
               </div>
             </div>
 
             <div class="register-metric-card">
               <div class="metric-card-label">Overall Trade Volume</div>
               <div class="metric-card-val navy-val">
-                ₹ {{ formatCurrency(itemSummary.overall_trade) }}
+                {{ formatMoney(itemSummary.overall_trade) }}
               </div>
             </div>
 
             <div class="register-metric-card metric-card-brokerage">
               <div class="metric-card-label brk-text">Combined Brokerage</div>
               <div class="metric-card-val brk-text">
-                ₹ {{ formatCurrency(itemSummary.overall_brokerage) }}
+                {{ formatMoney(itemSummary.overall_brokerage) }}
               </div>
             </div>
 
@@ -550,14 +605,14 @@
                   <th>Commodity / Item</th>
                   <th>Stock Group</th>
                   <th style="text-align: right;">Purchase Qty (Qtl)</th>
-                  <th style="text-align: right;">Purchase Trade (₹)</th>
-                  <th style="text-align: right;">Purchase Brk (₹)</th>
+                  <th style="text-align: right;">Purchase Trade ({{ currencySymbol }})</th>
+                  <th style="text-align: right;">Purchase Brk ({{ currencySymbol }})</th>
                   <th style="text-align: right;">Sales Qty (Qtl)</th>
-                  <th style="text-align: right;">Sales Trade (₹)</th>
-                  <th style="text-align: right;">Sales Brk (₹)</th>
+                  <th style="text-align: right;">Sales Trade ({{ currencySymbol }})</th>
+                  <th style="text-align: right;">Sales Brk ({{ currencySymbol }})</th>
                   <th style="text-align: right;">Net Qty (Qtl)</th>
-                  <th style="text-align: right;">Total Trade (₹)</th>
-                  <th style="text-align: right;">Total Brk (₹)</th>
+                  <th style="text-align: right;">Total Trade ({{ currencySymbol }})</th>
+                  <th style="text-align: right;">Total Brk ({{ currencySymbol }})</th>
                   <th style="text-align: center;">Transactions</th>
                 </tr>
               </thead>
@@ -579,21 +634,21 @@
                     <td style="text-align: right; color: var(--blue); font-weight: 600;">
                       {{ formatNumber(itm.purchase_qty) }}
                     </td>
-                    <td style="text-align: right;">₹{{ formatCurrency(itm.purchase_trade) }}</td>
-                    <td style="text-align: right; color: var(--blue);">₹{{ formatCurrency(itm.purchase_brokerage) }}</td>
+                    <td style="text-align: right;">{{ formatMoney(itm.purchase_trade) }}</td>
+                    <td style="text-align: right; color: var(--blue);">{{ formatMoney(itm.purchase_brokerage) }}</td>
                     <td style="text-align: right; color: #166534; font-weight: 600;">
                       {{ formatNumber(itm.sales_qty) }}
                     </td>
-                    <td style="text-align: right;">₹{{ formatCurrency(itm.sales_trade) }}</td>
-                    <td style="text-align: right; color: #166534;">₹{{ formatCurrency(itm.sales_brokerage) }}</td>
+                    <td style="text-align: right;">{{ formatMoney(itm.sales_trade) }}</td>
+                    <td style="text-align: right; color: #166534;">{{ formatMoney(itm.sales_brokerage) }}</td>
                     <td style="text-align: right; font-weight: 700;" :style="itm.net_qty >= 0 ? 'color: var(--blue);' : 'color: #dc2626;'">
                       {{ formatNumber(itm.net_qty) }}
                     </td>
                     <td style="text-align: right; font-weight: 700; color: var(--navy);">
-                      ₹{{ formatCurrency(itm.total_trade) }}
+                      {{ formatMoney(itm.total_trade) }}
                     </td>
                     <td style="text-align: right; font-weight: 800; color: var(--green);">
-                      ₹{{ formatCurrency(itm.total_brokerage) }}
+                      {{ formatMoney(itm.total_brokerage) }}
                     </td>
                     <td style="text-align: center;">
                       <button
@@ -622,9 +677,9 @@
                             <th>Broker (Sole Party)</th>
                             <th style="text-align: right;">Qty (Qtl)</th>
                             <th style="text-align: right;">Bags</th>
-                            <th style="text-align: right;">Rate (₹)</th>
-                            <th style="text-align: right;">Trade Amount (₹)</th>
-                            <th style="text-align: right;">Brokerage (₹)</th>
+                            <th style="text-align: right;">Rate ({{ currencySymbol }})</th>
+                            <th style="text-align: right;">Trade Amount ({{ currencySymbol }})</th>
+                            <th style="text-align: right;">Brokerage ({{ currencySymbol }})</th>
                             <th style="text-align: center;">Status</th>
                           </tr>
                         </thead>
@@ -644,12 +699,12 @@
                             <td style="font-weight: 600;">{{ v.broker_name || v.broker }}</td>
                             <td style="text-align: right;">{{ formatNumber(v.quantity) }}</td>
                             <td style="text-align: right;">{{ formatNumber(v.bags) }}</td>
-                            <td style="text-align: right;">₹{{ formatCurrency(v.rate) }}</td>
+                            <td style="text-align: right;">{{ formatMoney(v.rate) }}</td>
                             <td style="text-align: right; font-weight: 600; color: var(--navy);">
-                              ₹{{ formatCurrency(v.trade_amount) }}
+                              {{ formatMoney(v.trade_amount) }}
                             </td>
                             <td style="text-align: right; font-weight: 800; color: var(--green);">
-                              ₹{{ formatCurrency(v.brokerage_amount) }}
+                              {{ formatMoney(v.brokerage_amount) }}
                             </td>
                             <td style="text-align: center;">
                               <span class="badge badge-green">{{ v.status }}</span>
@@ -703,6 +758,28 @@
             </div>
 
             <div style="display: flex; gap: 8px; align-items: center;">
+              <!-- Currency Selector: INR vs USD -->
+              <div class="register-currency-toggle" title="Switch Currency View (USD / INR)">
+                <div class="curr-pill-box">
+                  <button
+                    type="button"
+                    class="btn btn-sm curr-select-btn"
+                    :class="currencyMode === 'INR' ? 'btn-primary' : 'btn-secondary'"
+                    @click="setCurrencyMode('INR')"
+                  >
+                    ₹ INR
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm curr-select-btn"
+                    :class="currencyMode === 'USD' ? 'btn-primary' : 'btn-secondary'"
+                    @click="setCurrencyMode('USD')"
+                  >
+                    $ USD (Rate: ₹{{ dollarState.rate.toFixed(2) }})
+                  </button>
+                </div>
+              </div>
+
               <span style="font-size: 11.5px; color: var(--muted); font-weight: 600;">Status:</span>
               <select
                 v-model="outFilters.settlement_status"
@@ -761,23 +838,23 @@
           <div class="register-metric-ribbon">
             <!-- Total Brokerage Due (Highlighted in Amber/Red) -->
             <div class="register-metric-card" style="background: #fff8eb; border-color: #fde68a;">
-              <div class="metric-card-label" style="color: #b45309;">Brokerage Due (Sell)</div>
+              <div class="metric-card-label" style="color: #b45309;">Brokerage Due (Sell) ({{ currencySymbol }})</div>
               <div class="metric-card-val" style="color: #d97706;">
-                ₹ {{ formatCurrency(outSummary.total_brokerage_outstanding) }}
+                {{ formatMoney(outSummary.total_brokerage_outstanding) }}
               </div>
               <div style="font-size: 11px; color: #92400e; margin-top: 4px;">
-                Settled: ₹{{ formatCurrency(outSummary.total_brokerage_settled) }}
+                Settled: {{ formatMoney(outSummary.total_brokerage_settled) }}
               </div>
             </div>
 
             <!-- Total Sales Trade Outstanding -->
             <div class="register-metric-card">
-              <div class="metric-card-label">Trade Volume Outstanding</div>
+              <div class="metric-card-label">Trade Volume Outstanding ({{ currencySymbol }})</div>
               <div class="metric-card-val navy-val">
-                ₹ {{ formatCurrency(outSummary.total_trade_outstanding) }}
+                {{ formatMoney(outSummary.total_trade_outstanding) }}
               </div>
               <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">
-                Total Billed: ₹{{ formatCurrency(outSummary.total_trade_volume) }}
+                Total Billed: {{ formatMoney(outSummary.total_trade_volume) }}
               </div>
             </div>
 
@@ -821,10 +898,10 @@
                   <th>Contact</th>
                   <th style="text-align: right;">Sales Vouchers</th>
                   <th style="text-align: right;">Qty (Qtl)</th>
-                  <th style="text-align: right;">Total Trade (₹)</th>
-                  <th style="text-align: right;">Trade Due (₹)</th>
-                  <th style="text-align: right;">Brokerage Billed (₹)</th>
-                  <th style="text-align: right;">Brokerage Due (₹)</th>
+                  <th style="text-align: right;">Total Trade ({{ currencySymbol }})</th>
+                  <th style="text-align: right;">Trade Due ({{ currencySymbol }})</th>
+                  <th style="text-align: right;">Brokerage Billed ({{ currencySymbol }})</th>
+                  <th style="text-align: right;">Brokerage Due ({{ currencySymbol }})</th>
                   <th style="text-align: center;">Status</th>
                   <th style="text-align: center;">Action</th>
                 </tr>
@@ -850,16 +927,16 @@
                       </span>
                     </td>
                     <td style="text-align: right;">{{ formatNumber(b.total_quantity) }}</td>
-                    <td style="text-align: right;">₹{{ formatCurrency(b.total_trade_amount) }}</td>
+                    <td style="text-align: right;">{{ formatMoney(b.total_trade_amount) }}</td>
                     <td style="text-align: right; font-weight: 700; color: var(--navy);">
-                      ₹{{ formatCurrency(b.total_trade_outstanding) }}
+                      {{ formatMoney(b.total_trade_outstanding) }}
                     </td>
-                    <td style="text-align: right;">₹{{ formatCurrency(b.total_brokerage) }}</td>
+                    <td style="text-align: right;">{{ formatMoney(b.total_brokerage) }}</td>
                     <td
                       style="text-align: right; font-weight: 800; font-size: 14px;"
                       :style="b.total_brokerage_outstanding > 0 ? 'color: #d97706;' : 'color: var(--green);'"
                     >
-                      ₹{{ formatCurrency(b.total_brokerage_outstanding) }}
+                      {{ formatMoney(b.total_brokerage_outstanding) }}
                     </td>
                     <td style="text-align: center;">
                       <span v-if="b.status === 'Settled'" class="badge badge-green">Settled</span>
@@ -891,10 +968,10 @@
                             <th>Date</th>
                             <th>Commodity / Item</th>
                             <th style="text-align: right;">Qty (Qtl)</th>
-                            <th style="text-align: right;">Rate (₹)</th>
-                            <th style="text-align: right;">Trade Due (₹)</th>
+                            <th style="text-align: right;">Rate ({{ currencySymbol }})</th>
+                            <th style="text-align: right;">Trade Due ({{ currencySymbol }})</th>
                             <th>Brokerage Method</th>
-                            <th style="text-align: right;">Brokerage Due (₹)</th>
+                            <th style="text-align: right;">Brokerage Due ({{ currencySymbol }})</th>
                             <th style="text-align: center;">Settlement</th>
                             <th style="text-align: center;">Action</th>
                           </tr>
@@ -916,11 +993,11 @@
                               </div>
                             </td>
                             <td style="text-align: right;">{{ formatNumber(v.quantity) }}</td>
-                            <td style="text-align: right;">₹{{ formatCurrency(v.rate) }}</td>
-                            <td style="text-align: right; font-weight: 700;">₹{{ formatCurrency(v.outstanding_amount) }}</td>
+                            <td style="text-align: right;">{{ formatMoney(v.rate) }}</td>
+                            <td style="text-align: right; font-weight: 700;">{{ formatMoney(v.outstanding_amount) }}</td>
                             <td>{{ v.brokerage_method }} ({{ v.brokerage_rate }})</td>
                             <td style="text-align: right; font-weight: 800; color: #d97706;">
-                              ₹{{ formatCurrency(v.outstanding_brokerage) }}
+                              {{ formatMoney(v.outstanding_brokerage) }}
                             </td>
                             <td style="text-align: center;">
                               <span
@@ -1155,12 +1232,25 @@ import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useFrappeApi } from '../composables/useFrappeApi'
 import { showToast } from '../composables/useKeyboardEngine'
+import { useDollarRate, currencyMode, dollarState, setCurrencyMode } from '../composables/useDollarRate'
 import TypeaheadSelect from '../components/TypeaheadSelect.vue'
 import MenuPanel from '../components/common/MenuPanel.vue'
 
 const route = useRoute()
 const router = useRouter()
 const { getEntries, searchEntities, getSalesOutstandingRegister, settleSalesEntry, getItemWiseRegister } = useFrappeApi()
+const { toUsd, toInr, formatUsd } = useDollarRate()
+
+const currencySymbol = computed(() => (currencyMode.value === 'USD' ? '$' : '₹'))
+
+const formatMoney = (val, forceCurrency = null) => {
+  const mode = forceCurrency || currencyMode.value
+  const n = Number(val) || 0
+  if (mode === 'USD') {
+    return `$ ${formatUsd(toUsd(n))}`
+  }
+  return `₹ ${formatCurrency(n)}`
+}
 
 // Current register type: 'Purchase' | 'Sell' | 'ItemWise' | 'SalesOutstanding'
 const currentType = ref('Purchase')
@@ -2363,5 +2453,44 @@ onMounted(() => {
   .register-metric-ribbon {
     grid-template-columns: 1fr;
   }
+}
+
+/* Register Currency Toggle */
+.register-currency-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.curr-toggle-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.curr-pill-box {
+  display: inline-flex;
+  background: var(--panel-soft);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.curr-select-btn {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  padding: 3px 8px !important;
+  border-radius: 4px !important;
+  border: none !important;
+  transition: all 0.15s ease;
+}
+
+.metric-sub-val {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 600;
+  margin-top: 2px;
+  font-family: var(--font-mono);
 }
 </style>

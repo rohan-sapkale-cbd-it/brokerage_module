@@ -493,8 +493,29 @@ def _run_tests_internal():
     assert sugar_item["purchase_qty"] >= 50.0, f"Expected at least 50 purchase qty for {item_a}"
     print(f"  [PASS] Item-Wise Register: {len(item_reg['items'])} commodities aggregated | Overall Trade ₹{item_reg['summary']['overall_trade']} | Overall Brokerage ₹{item_reg['summary']['overall_brokerage']}")
 
+    # --- Test 14: Dollar Rate Converter & Daily Auto-Sync ---
+    print("\n--- Test 14: Dollar Rate Converter & Daily Auto-Sync ---")
+    from brokerage_module.brokerage_module.api import get_dollar_rate, refresh_dollar_rate
+    rate_info = get_dollar_rate()
+    assert rate_info is not None, "get_dollar_rate must return rate info"
+    assert rate_info.get("rate") and rate_info["rate"] > 0, f"Expected valid positive USD rate, got {rate_info.get('rate')}"
+    assert rate_info.get("inr_to_usd") and rate_info["inr_to_usd"] > 0, f"Expected valid inr_to_usd, got {rate_info.get('inr_to_usd')}"
+    
+    # Test refresh
+    refreshed = refresh_dollar_rate()
+    assert refreshed.get("rate") and refreshed["rate"] > 0, "refresh_dollar_rate must return live positive rate"
+    
+    # Verify ERPNext Currency Exchange
+    ce_exists = frappe.db.exists("Currency Exchange", {
+        "from_currency": "USD",
+        "to_currency": "INR",
+        "date": refreshed.get("date") or frappe.utils.nowdate()
+    })
+    assert ce_exists, f"Currency Exchange record must exist for USD->INR on {refreshed.get('date')}"
+    print(f"  [PASS] Live Dollar Rate: 1 USD = ₹{refreshed['rate']} (1 INR = ${refreshed['inr_to_usd']}) | Source: {refreshed['source']} | Synced to ERPNext Currency Exchange")
+
     print("\n==================================================")
-    print("ALL 13 BROKERAGE MODULE BACKEND TESTS PASSED (100%)")
+    print("ALL 14 BROKERAGE MODULE BACKEND TESTS PASSED (100%)")
     print("==================================================")
 
 

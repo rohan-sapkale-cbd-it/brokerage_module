@@ -62,7 +62,7 @@
               <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                 <div>
                   <div class="card-subtitle" style="color: var(--blue);">Purchase Voucher 🛒</div>
-                  <div class="card-title">{{ stats.purchase.count || 0 }} Entries (₹{{ formatCurrency(stats.purchase.total_trade) }})</div>
+                  <div class="card-title">{{ stats.purchase.count || 0 }} Entries ({{ formatMoney(stats.purchase.total_trade) }})</div>
                   <div class="card-desc">Sole broker entity with auto-applied commission rates</div>
                 </div>
                 <kbd>F9 / P</kbd>
@@ -73,7 +73,7 @@
               <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                 <div>
                   <div class="card-subtitle" style="color: var(--green);">Sales Voucher 🏷️</div>
-                  <div class="card-title">{{ stats.sales.count || 0 }} Entries (₹{{ formatCurrency(stats.sales.total_trade) }})</div>
+                  <div class="card-title">{{ stats.sales.count || 0 }} Entries ({{ formatMoney(stats.sales.total_trade) }})</div>
                   <div class="card-desc">Sales trade entry with auto-price terms &amp; bags count</div>
                 </div>
                 <kbd>F8 / S</kbd>
@@ -94,8 +94,8 @@
               <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                 <div>
                   <div class="card-subtitle" style="color: #b45309;">Sales Outstandings ⚠️</div>
-                  <div class="card-title" style="color: #d97706;">₹{{ formatCurrency(outStats.total_brokerage_outstanding) }}</div>
-                  <div class="card-desc">{{ outStats.pending_vouchers }} pending · ₹{{ formatCurrency(outStats.total_trade_outstanding) }} trade</div>
+                  <div class="card-title" style="color: #d97706;">{{ formatMoney(outStats.total_brokerage_outstanding) }}</div>
+                  <div class="card-desc">{{ outStats.pending_vouchers }} pending · {{ formatMoney(outStats.total_trade_outstanding) }} trade</div>
                 </div>
                 <kbd style="background: #fff; color: #b45309; border-color: #fde68a;">O</kbd>
               </div>
@@ -105,7 +105,7 @@
               <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                 <div>
                   <div class="card-subtitle" style="color: var(--blue);">Purchase Register</div>
-                  <div class="card-title">₹{{ formatCurrency(stats.purchase.total_brokerage) }}</div>
+                  <div class="card-title">{{ formatMoney(stats.purchase.total_brokerage) }}</div>
                   <div class="card-desc">Purchase commission log</div>
                 </div>
                 <kbd>P</kbd>
@@ -116,7 +116,7 @@
               <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                 <div>
                   <div class="card-subtitle" style="color: var(--green);">Sales Register</div>
-                  <div class="card-title">₹{{ formatCurrency(stats.sales.total_brokerage) }}</div>
+                  <div class="card-title">{{ formatMoney(stats.sales.total_brokerage) }}</div>
                   <div class="card-desc">Sales commission log</div>
                 </div>
                 <kbd>S</kbd>
@@ -127,7 +127,7 @@
               <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                 <div>
                   <div class="card-subtitle" style="color: var(--teal);">Total Brokerage</div>
-                  <div class="card-title">₹{{ formatCurrency((stats.purchase.total_brokerage || 0) + (stats.sales.total_brokerage || 0)) }}</div>
+                  <div class="card-title">{{ formatMoney((stats.purchase.total_brokerage || 0) + (stats.sales.total_brokerage || 0)) }}</div>
                   <div class="card-desc">Combined audit totals</div>
                 </div>
                 <kbd>L</kbd>
@@ -143,7 +143,7 @@
             <span class="section-tag">Rate Cards</span>
           </div>
 
-          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px;">
             <div class="feature-card" @click="router.push('/brokers')">
               <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                 <div>
@@ -174,6 +174,17 @@
                   <div class="card-desc">Separate date-effective DocType records</div>
                 </div>
                 <kbd>R</kbd>
+              </div>
+            </div>
+
+            <div class="feature-card" style="border-color: #a7f3d0; background: #ecfdf5;" @click="openDollarConverter">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div>
+                  <div class="card-subtitle" style="color: #059669;">Dollar Converter 💵</div>
+                  <div class="card-title" style="color: #047857;">$1 = ₹{{ dollarState.rate.toFixed(2) }} (Live)</div>
+                  <div class="card-desc">{{ dollarState.status }} API · {{ currencyMode === 'USD' ? '$ USD Mode' : '₹ INR Mode' }}</div>
+                </div>
+                <kbd style="background: #fff; color: #047857; border-color: #a7f3d0;">Alt+D / D</kbd>
               </div>
             </div>
           </div>
@@ -208,13 +219,25 @@ import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useFrappeApi, bootState } from '../composables/useFrappeApi'
 import { openGlobalBrokerModal, openGlobalRateModal, showToast } from '../composables/useKeyboardEngine'
+import { useDollarRate, currencyMode, dollarState, openDollarConverter } from '../composables/useDollarRate'
 import MenuPanel from '../components/common/MenuPanel.vue'
 
 const router = useRouter()
 const { getDashboardSummary, getSalesOutstandingRegister } = useFrappeApi()
+const { toUsd, formatUsd } = useDollarRate()
 
 const defaultCompany = computed(() => bootState.defaultCompany || 'Rajendra Narahari Lokhande')
 const currentUser = computed(() => bootState.fullName || bootState.user || 'Administrator')
+
+const currencySymbol = computed(() => currencyMode.value === 'USD' ? '$' : '₹')
+
+const formatMoney = (val) => {
+  const n = Number(val) || 0
+  if (currencyMode.value === 'USD') {
+    return `$ ${formatUsd(toUsd(n))}`
+  }
+  return `₹ ${formatCurrency(n)}`
+}
 
 const activeIndex = ref(1)
 const activeFilter = ref('all')
@@ -277,6 +300,7 @@ const menuItems = [
   { key: 'N', label: '+ New Broker (Full Screen)', action: () => openGlobalBrokerModal('') },
   { key: 'R', label: 'Date-Wise Rate Configs', action: () => router.push('/rate-configs') },
   { key: 'C', label: '+ New Rate Card', action: () => openGlobalRateModal('') },
+  { key: 'D', label: 'Dollar Converter & Rates', action: () => openDollarConverter() },
 
   // 4. SYSTEM
   { isHeader: true, label: '⚙️ SYSTEM' },
@@ -293,6 +317,12 @@ const handleSelect = (idx) => {
 
 const handleKeyDown = (e) => {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return
+
+  if (e.key === 'd' || e.key === 'D') {
+    e.preventDefault()
+    openDollarConverter()
+    return
+  }
 
   if (e.key === 'ArrowDown') {
     e.preventDefault()

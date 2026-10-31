@@ -20,6 +20,10 @@
       @close="globalUiState.isRateModalOpen.value = false"
       @saved="onRateSaved"
     />
+    <DollarConverterModal
+      :show="isConverterOpen || globalUiState.isDollarModalOpen.value"
+      @close="onDollarModalClose"
+    />
   </div>
 </template>
 
@@ -34,12 +38,20 @@ import HelpModal from './components/common/HelpModal.vue'
 import Toast from './components/common/Toast.vue'
 import BrokerModal from './components/BrokerModal.vue'
 import RateConfigModal from './components/RateConfigModal.vue'
+import DollarConverterModal from './components/DollarConverterModal.vue'
 import { useFrappeApi } from './composables/useFrappeApi'
 import { useTheme } from './composables/useTheme'
+import { useDollarRate, isConverterOpen, closeDollarConverter } from './composables/useDollarRate'
 import { globalUiState, showToast } from './composables/useKeyboardEngine'
 
 const { boot } = useFrappeApi()
 const { initTheme } = useTheme()
+const { initDollarRate } = useDollarRate()
+
+const onDollarModalClose = () => {
+  closeDollarConverter()
+  globalUiState.isDollarModalOpen.value = false
+}
 
 const onBrokerSaved = () => {
   globalUiState.isBrokerModalOpen.value = false
@@ -56,5 +68,6 @@ const onRateSaved = () => {
 onMounted(async () => {
   initTheme()
   await boot()
+  await initDollarRate()
 })
 </script>

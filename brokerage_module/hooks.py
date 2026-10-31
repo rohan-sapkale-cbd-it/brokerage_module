@@ -157,23 +157,12 @@ app_include_js = "/assets/brokerage_module/brokerage_desk_launcher.js"
 # Scheduled Tasks
 # ---------------
 
-# scheduler_events = {
-# 	"all": [
-# 		"brokerage_module.tasks.all"
-# 	],
-# 	"daily": [
-# 		"brokerage_module.tasks.daily"
-# 	],
-# 	"hourly": [
-# 		"brokerage_module.tasks.hourly"
-# 	],
-# 	"weekly": [
-# 		"brokerage_module.tasks.weekly"
-# 	],
-# 	"monthly": [
-# 		"brokerage_module.tasks.monthly"
-# 	],
-# }
+scheduler_events = {
+	"daily": [
+		"brokerage_module.brokerage_module.api.update_daily_usd_rate"
+	]
+}
+
 
 # Testing
 # -------
