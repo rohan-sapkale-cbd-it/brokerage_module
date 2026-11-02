@@ -102,6 +102,10 @@ export function useFrappeApi() {
     }, 'GET')
   }
 
+  const getAllBrokers = async (query = '', limit = 200) => {
+    return await call('brokerage_module.brokerage_module.api.get_all_brokers', { query, limit }, 'GET')
+  }
+
   const getBrokerDetails = async (broker) => {
     return await call('brokerage_module.brokerage_module.api.get_broker_details', { broker }, 'GET')
   }
@@ -183,6 +187,7 @@ export function useFrappeApi() {
     boot,
     call,
     searchEntities,
+    getAllBrokers,
     getBrokerDetails,
     saveBroker,
     getBrokerItemRate,

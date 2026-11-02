@@ -395,7 +395,16 @@ def search_entities(doctype=None, query=None, limit=30, for_purchase=None, for_s
         elif for_sales in (0, "0", False, "false"):
             filters["applicable_for_sales"] = 0
 
-        fields = ["name", "broker_name", "mobile_no", "city", "applicable_for_purchase", "applicable_for_sales"]
+        fields = [
+            "name",
+            "broker_name",
+            "mobile_no",
+            "city",
+            "state",
+            "status",
+            "applicable_for_purchase",
+            "applicable_for_sales",
+        ]
         or_filters = []
         if query:
             or_filters = [
@@ -418,6 +427,11 @@ def search_entities(doctype=None, query=None, limit=30, for_purchase=None, for_s
                 "id": r.name,
                 "name": r.name,
                 "label": r.broker_name or r.name,
+                "broker_name": r.broker_name or r.name,
+                "mobile_no": r.mobile_no or "",
+                "city": r.city or "",
+                "state": r.get("state") or "",
+                "status": r.get("status") or "Active",
                 "sub": f"{r.city or ''} {r.mobile_no or ''}".strip(),
                 "applicable_for_purchase": r.applicable_for_purchase,
                 "applicable_for_sales": r.applicable_for_sales,
@@ -538,6 +552,66 @@ def search_entities(doctype=None, query=None, limit=30, for_purchase=None, for_s
         ]
 
     return []
+
+
+@frappe.whitelist(methods=["GET", "POST"], allow_guest=True)
+def get_all_brokers(query=None, limit=200):
+    """
+    Returns full broker list with pre-calculated purchase and sales rule counts.
+    Extremely fast single-query execution.
+    """
+    target_dt = "Brokers" if frappe.db.exists("DocType", "Brokers") else "Broker"
+    table_name = f"`tab{target_dt}`"
+
+    query = (query if query is not None else (frappe.form_dict.get("query") or "")).strip()
+    limit = int(limit or frappe.form_dict.get("limit") or 200)
+
+    where_clauses = ["b.status = 'Active'"]
+    values = {}
+    if query:
+        where_clauses.append("(b.broker_name LIKE %(q)s OR b.name LIKE %(q)s OR b.mobile_no LIKE %(q)s OR b.city LIKE %(q)s)")
+        values["q"] = f"%{query}%"
+
+    where_sql = " AND ".join(where_clauses)
+    if where_sql:
+        where_sql = f"WHERE {where_sql}"
+
+    sql = f"""
+        SELECT 
+            b.name,
+            b.broker_name,
+            b.mobile_no,
+            b.email,
+            b.city,
+            b.state,
+            b.status,
+            b.applicable_for_purchase,
+            b.applicable_for_sales,
+            COALESCE(p.p_count, 0) AS purchase_rules_count,
+            COALESCE(s.s_count, 0) AS sales_rules_count
+        FROM {table_name} b
+        LEFT JOIN (
+            SELECT parent, COUNT(*) AS p_count 
+            FROM `tabBroker Rate Item` 
+            WHERE parentfield = 'purchase_brokerage_rules' 
+            GROUP BY parent
+        ) p ON p.parent = b.name
+        LEFT JOIN (
+            SELECT parent, COUNT(*) AS s_count 
+            FROM `tabBroker Rate Item` 
+            WHERE parentfield = 'sales_brokerage_rules' 
+            GROUP BY parent
+        ) s ON s.parent = b.name
+        {where_sql}
+        ORDER BY b.broker_name ASC
+        LIMIT {limit}
+    """
+    records = frappe.db.sql(sql, values, as_dict=True)
+    for r in records:
+        r["id"] = r["name"]
+        r["label"] = r["broker_name"] or r["name"]
+        r["sub"] = f"{r.get('city') or ''} {r.get('mobile_no') or ''}".strip()
+    return records
 
 
 @frappe.whitelist(methods=["GET", "POST"], allow_guest=True)
@@ -975,6 +1049,8 @@ def get_rate_configurations(broker=None, limit=50):
         limit=int(limit or 50),
     )
     for r in records:
+        if not r.get("broker_name") and r.get("broker"):
+            r["broker_name"] = frappe.db.get_value("Brokers", r["broker"], "broker_name") or frappe.db.get_value("Broker", r["broker"], "broker_name") or r["broker"]
         r["purchase_rules_count"] = frappe.db.count("Broker Rate Item", {"parent": r.name, "parentfield": "purchase_brokerage_rules"})
         r["sales_rules_count"] = frappe.db.count("Broker Rate Item", {"parent": r.name, "parentfield": "sales_brokerage_rules"})
     return records

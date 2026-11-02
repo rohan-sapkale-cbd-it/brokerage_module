@@ -50,7 +50,7 @@
                   {{ c.broker }}
                 </td>
                 <td style="font-weight: 700; color: var(--navy);">
-                  {{ c.broker_name }}
+                  {{ c.broker_name || c.broker }}
                 </td>
                 <td>
                   <span class="badge badge-blue">

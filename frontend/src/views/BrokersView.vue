@@ -73,14 +73,14 @@
                 <td>
                   <div style="font-weight: 800; font-size: 14px; color: var(--navy); display: flex; align-items: center; gap: 6px;">
                     <span>👤</span>
-                    <span>{{ b.broker_name }}</span>
+                    <span>{{ b.broker_name || b.label || b.name }}</span>
                   </div>
                   <div style="font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-top: 2px;">
                     ID: {{ b.name }}
                   </div>
                 </td>
                 <td style="font-weight: 600;">{{ b.mobile_no || '—' }}</td>
-                <td>{{ b.city ? `${b.city}${b.state ? ', ' + b.state : ''}` : '—' }}</td>
+                <td>{{ b.city ? `${b.city}${b.state ? ', ' + b.state : ''}` : (b.sub || '—') }}</td>
                 <td>
                   <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                     <span v-if="b.applicable_for_purchase" class="badge badge-blue">🛒 Purchase</span>
@@ -95,15 +95,15 @@
                   <span class="badge badge-green">{{ b.sales_rules_count || 0 }} items</span>
                 </td>
                 <td>
-                  <span :class="b.status === 'Active' ? 'badge badge-green' : 'badge badge-amber'">
-                    {{ b.status }}
+                  <span :class="(b.status || 'Active') === 'Active' ? 'badge badge-green' : 'badge badge-amber'">
+                    {{ b.status || 'Active' }}
                   </span>
                 </td>
                 <td style="text-align: right;">
                   <button
                     type="button"
                     class="btn btn-secondary btn-sm"
-                    :title="`Edit rules & rates for ${b.broker_name}`"
+                    :title="`Edit rules & rates for ${b.broker_name || b.name}`"
                     @click="editBroker(b)"
                   >
                     ✏️ Edit Rates
@@ -143,7 +143,7 @@ import BrokerModal from '../components/BrokerModal.vue'
 import MenuPanel from '../components/common/MenuPanel.vue'
 
 const router = useRouter()
-const { searchEntities, getBrokerDetails } = useFrappeApi()
+const { searchEntities, getAllBrokers, getBrokerDetails } = useFrappeApi()
 
 const brokers = ref([])
 const filterRole = ref('All')
@@ -154,23 +154,41 @@ const isLoading = ref(false)
 const loadBrokers = async () => {
   isLoading.value = true
   try {
-    const list = await searchEntities('Brokers', '', { limit: 100 })
-    const fullList = []
-    for (const b of list) {
-      try {
-        const details = await getBrokerDetails(b.id || b.name)
-        fullList.push({
-          ...b,
-          applicable_for_purchase: details.applicable_for_purchase,
-          applicable_for_sales: details.applicable_for_sales,
-          purchase_rules_count: details.purchase_brokerage_rules?.length || 0,
-          sales_rules_count: details.sales_brokerage_rules?.length || 0,
-        })
-      } catch (e) {
-        fullList.push(b)
-      }
+    const list = await getAllBrokers()
+    if (list && Array.isArray(list) && list.length > 0) {
+      brokers.value = list.map((b) => ({
+        ...b,
+        broker_name: b.broker_name || b.label || b.name,
+        mobile_no: b.mobile_no || '',
+        city: b.city || '',
+        state: b.state || '',
+        status: b.status || 'Active',
+        applicable_for_purchase: !!b.applicable_for_purchase,
+        applicable_for_sales: !!b.applicable_for_sales,
+        purchase_rules_count: b.purchase_rules_count || 0,
+        sales_rules_count: b.sales_rules_count || 0,
+      }))
+      return
     }
-    brokers.value = fullList
+  } catch (e) {
+    console.warn('getAllBrokers failed, falling back:', e)
+  }
+
+  // Fallback to searchEntities
+  try {
+    const list = await searchEntities('Brokers', '', { limit: 100 })
+    brokers.value = (list || []).map((b) => ({
+      ...b,
+      broker_name: b.broker_name || b.label || b.name,
+      mobile_no: b.mobile_no || '',
+      city: b.city || '',
+      state: b.state || '',
+      status: b.status || 'Active',
+      applicable_for_purchase: !!b.applicable_for_purchase,
+      applicable_for_sales: !!b.applicable_for_sales,
+      purchase_rules_count: b.purchase_rules_count || 0,
+      sales_rules_count: b.sales_rules_count || 0,
+    }))
   } catch (e) {
     console.error('Failed to load brokers:', e)
   } finally {
