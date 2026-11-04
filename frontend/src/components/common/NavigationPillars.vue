@@ -57,6 +57,24 @@
           <span>Sell Entry</span>
           <kbd>F8</kbd>
         </button>
+        <button
+          type="button"
+          class="sub-link-btn"
+          :class="{ active: route.path === '/payment' }"
+          @click="navigate('/payment')"
+        >
+          <span>Payment Entry</span>
+          <kbd>F7</kbd>
+        </button>
+        <button
+          type="button"
+          class="sub-link-btn"
+          :class="{ active: route.path === '/receipt' }"
+          @click="navigate('/receipt')"
+        >
+          <span>Receipt Entry</span>
+          <kbd>F6</kbd>
+        </button>
       </template>
 
       <!-- Sub-items for REGISTERS -->
@@ -78,6 +96,24 @@
         >
           <span>Sales Register</span>
           <kbd>S</kbd>
+        </button>
+        <button
+          type="button"
+          class="sub-link-btn"
+          :class="{ active: route.path === '/registers' && route.query.type === 'Payment' }"
+          @click="navigate('/registers?type=Payment')"
+        >
+          <span>Payment Register</span>
+          <kbd>M</kbd>
+        </button>
+        <button
+          type="button"
+          class="sub-link-btn"
+          :class="{ active: route.path === '/registers' && route.query.type === 'Receipt' }"
+          @click="navigate('/registers?type=Receipt')"
+        >
+          <span>Receipt Register</span>
+          <kbd>R</kbd>
         </button>
         <button
           type="button"
@@ -182,9 +218,9 @@ const router = useRouter()
 
 const currentSection = computed(() => {
   const p = route.path
-  if (p === '/purchase' || p === '/sell') return 'operations'
-  if (p.startsWith('/registers')) return 'registers'
-  if (p.startsWith('/brokers') || p.startsWith('/rate-configs')) return 'masters'
+  if (p === '/purchase' || p === '/sell' || p === '/payment' || p === '/receipt') return 'operations'
+  if (p.startsWith('/registers') || p.startsWith('/payment-register') || p.startsWith('/receipt-register') || p.startsWith('/sales-outstanding')) return 'registers'
+  if (p.startsWith('/brokers') || p.startsWith('/items') || p.startsWith('/rate-configs')) return 'masters'
   return 'operations'
 })
 
@@ -195,7 +231,7 @@ const navigate = (path) => {
 
 const selectSection = (sec) => {
   if (sec === 'operations') {
-    if (route.path === '/purchase' || route.path === '/sell') return
+    if (route.path === '/purchase' || route.path === '/sell' || route.path === '/payment' || route.path === '/receipt') return
     navigate('/purchase')
   } else if (sec === 'registers') {
     if (route.path.startsWith('/registers')) return

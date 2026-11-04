@@ -9,18 +9,32 @@
               <span>📋 Trade &amp; Brokerage Audit Registers</span>
               <span
                 class="badge"
-                :class="currentType === 'Purchase' ? 'badge-blue' : ((currentType === 'Sell' || currentType === 'Sales') ? 'badge-green' : (currentType === 'ItemWise' ? 'badge-purple' : 'badge-amber'))"
+                :class="currentType === 'Purchase' ? 'badge-blue' : ((currentType === 'Sell' || currentType === 'Sales') ? 'badge-green' : (currentType === 'Payment' ? 'badge-blue' : (currentType === 'Receipt' ? 'badge-green' : (currentType === 'ItemWise' ? 'badge-purple' : 'badge-amber'))))"
               >
-                {{ currentType === 'SalesOutstanding' ? 'Sales Outstanding Register' : (currentType === 'ItemWise' ? 'Item-Wise Register' : ((currentType === 'Sell' || currentType === 'Sales') ? 'Sales Register' : 'Purchase Register')) }}
+                {{
+                  currentType === 'Payment'
+                    ? 'Payment Register'
+                    : (currentType === 'Receipt'
+                      ? 'Receipt Register'
+                      : (currentType === 'SalesOutstanding'
+                        ? 'Sales Outstanding Register'
+                        : (currentType === 'ItemWise'
+                          ? 'Item-Wise Register'
+                          : ((currentType === 'Sell' || currentType === 'Sales') ? 'Sales Register' : 'Purchase Register'))))
+                }}
               </span>
             </div>
             <div class="page-subtitle">
               {{
-                currentType === 'SalesOutstanding'
-                  ? 'Audit pending sales trade collections, broker commission outstandings, and ageing dues.'
-                  : (currentType === 'ItemWise'
-                    ? 'Audit commodity and item-wise trading volumes, net quintals, and total brokerage earnings.'
-                    : 'View all booked ' + ((currentType === 'Sell' || currentType === 'Sales') ? 'Sales' : currentType) + ' entries with exact brokerage calculations and source audit.')
+                currentType === 'Payment'
+                  ? 'Audit all trade & brokerage payments made against purchase vouchers, tracking total amount, paid installments, and remaining balance.'
+                  : (currentType === 'Receipt'
+                    ? 'Audit all trade & brokerage collections received against sales vouchers, tracking total amount, received installments, and remaining balance.'
+                    : (currentType === 'SalesOutstanding'
+                      ? 'Audit pending sales trade collections, broker commission outstandings, and ageing dues.'
+                      : (currentType === 'ItemWise'
+                        ? 'Audit commodity and item-wise trading volumes, net quintals, and total brokerage earnings.'
+                        : 'View all booked ' + ((currentType === 'Sell' || currentType === 'Sales') ? 'Sales' : currentType) + ' entries with exact brokerage calculations and source audit.')))
               }}
             </div>
           </div>
@@ -42,6 +56,24 @@
               @click="switchType('Sell')"
             >
               🏷️ Sales Register (<kbd style="font-size: 10px;">S</kbd>)
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm"
+              :class="currentType === 'Payment' ? 'btn-primary' : 'btn-secondary'"
+              style="border-color: #3b82f6;"
+              @click="switchType('Payment')"
+            >
+              💳 Payment Register (<kbd style="font-size: 10px; background: #eff6ff; color: #2563eb;">M</kbd>)
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm"
+              :class="currentType === 'Receipt' ? 'btn-success' : 'btn-secondary'"
+              style="border-color: #10b981;"
+              @click="switchType('Receipt')"
+            >
+              🧾 Receipt Register (<kbd style="font-size: 10px; background: #ecfdf5; color: #059669;">R</kbd>)
             </button>
             <button
               type="button"
@@ -411,20 +443,21 @@
             <table class="data-table register-data-table">
               <thead>
                 <tr>
-                  <th style="min-width: 100px;">Voucher Date</th>
-                  <th style="min-width: 140px;">Voucher No.</th>
-                  <th style="min-width: 220px;">Party Name</th>
-                  <th style="min-width: 180px;">Broker</th>
-                  <th style="min-width: 130px; text-align: right;">Taxable Amount ({{ currencySymbol }})</th>
-                  <th style="min-width: 110px; text-align: right;">GST Amount ({{ currencySymbol }})</th>
-                  <th style="min-width: 130px; text-align: right;">Total Amount ({{ currencySymbol }})</th>
-                  <th style="min-width: 120px; text-align: right;">Brokerage ({{ currencySymbol }})</th>
-                  <th style="min-width: 90px; text-align: center;">Status</th>
+                  <th style="min-width: 95px;">Date</th>
+                  <th style="min-width: 130px;">Voucher No.</th>
+                  <th style="min-width: 180px;">Party Name</th>
+                  <th style="min-width: 160px;">Broker</th>
+                  <th style="min-width: 110px; text-align: right;">Total ({{ currencySymbol }})</th>
+                  <th style="min-width: 110px; text-align: right;">Paid ({{ currencySymbol }})</th>
+                  <th style="min-width: 110px; text-align: right;">Balance ({{ currencySymbol }})</th>
+                  <th style="min-width: 100px; text-align: center;">Settlement</th>
+                  <th style="min-width: 100px; text-align: right;">Brokerage ({{ currencySymbol }})</th>
+                  <th style="min-width: 110px; text-align: center;">Multi-Entries</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-if="voucherSummaryList.length === 0">
-                  <td colspan="9" class="empty-cell">
+                  <td colspan="10" class="empty-cell">
                     No vouchers found for selected criteria.
                   </td>
                 </tr>
@@ -445,20 +478,37 @@
                   <td>
                     <div style="font-weight: 600; color: var(--navy);">{{ v.broker_name }}</div>
                   </td>
-                  <td class="text-right font-semibold navy-val">
-                    {{ formatMoney(v.taxable_amount) }}
-                  </td>
-                  <td class="text-right green-text">
-                    {{ v.gst_amount ? formatMoney(v.gst_amount) : '—' }}
-                  </td>
                   <td class="text-right font-bold blue-text">
                     {{ formatMoney(v.total_amount) }}
+                  </td>
+                  <td class="text-right font-bold green-text">
+                    {{ formatMoney(v.paid_amount) }}
+                  </td>
+                  <td class="text-right font-bold" :style="{ color: v.balance_amount > 0 ? 'var(--amber)' : 'var(--green)' }">
+                    {{ formatMoney(v.balance_amount) }}
+                  </td>
+                  <td style="text-align: center;">
+                    <span
+                      class="badge"
+                      :class="v.settlement_status === 'Settled' ? 'badge-green' : (v.settlement_status === 'Partially Settled' ? 'badge-amber' : 'badge-purple')"
+                      style="font-size: 10.5px; padding: 2px 6px;"
+                    >
+                      {{ v.settlement_status }}
+                    </span>
                   </td>
                   <td class="text-right font-extrabold brk-text">
                     {{ formatMoney(v.brokerage_amount) }}
                   </td>
                   <td style="text-align: center;">
-                    <span class="badge badge-green">{{ v.status }}</span>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-secondary"
+                      style="font-size: 11px; padding: 2px 8px; font-weight: 700;"
+                      @click="openVoucherLedger(v.voucher_no, (currentType === 'Sell' || currentType === 'Sales') ? 'Broker Sales Entry' : 'Broker Purchase Entry')"
+                      title="View all payment installments and running balance"
+                    >
+                      <span>📑 Entries ({{ v.payment_entries_count || 0 }})</span>
+                    </button>
                   </td>
                 </tr>
 
@@ -467,15 +517,16 @@
                   <td colspan="4" class="overall-totals-title">
                     Total ({{ voucherSummaryList.length }} Vouchers):
                   </td>
-                  <td class="text-right overall-totals-val">
-                    {{ formatMoney(overallTotals.taxable) }}
-                  </td>
-                  <td class="text-right overall-totals-val" style="color: #86efac;">
-                    {{ formatMoney(overallTotals.tax) }}
-                  </td>
                   <td class="text-right overall-totals-val" style="color: #93c5fd;">
                     {{ formatMoney(overallTotals.total) }}
                   </td>
+                  <td class="text-right overall-totals-val" style="color: #86efac;">
+                    {{ formatMoney(overallTotals.paid) }}
+                  </td>
+                  <td class="text-right overall-totals-val" style="color: #fde047;">
+                    {{ formatMoney(overallTotals.balance) }}
+                  </td>
+                  <td></td>
                   <td class="text-right overall-totals-val" style="color: #4ade80;">
                     {{ formatMoney(overallTotals.brokerage) }}
                   </td>
@@ -1157,6 +1208,557 @@
             </div>
           </div>
         </template>
+
+        <!-- ======================================================== -->
+        <!-- VIEW 4: PAYMENT REGISTER (TRADE OUTFLOW AUDIT)           -->
+        <!-- ======================================================== -->
+        <template v-else-if="currentType === 'Payment'">
+          <!-- Subnav & Actions -->
+          <div class="register-subnav-bar">
+            <div style="font-size: 13px; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 8px;">
+              <span>💳 Broker Payment Audit Register</span>
+              <span class="badge badge-blue">{{ paymentRecords.length }} Payments</span>
+            </div>
+
+            <div class="register-top-actions">
+              <div class="register-currency-toggle" title="Switch Register Currency View (USD / INR)">
+                <span class="curr-toggle-label">Currency:</span>
+                <div class="curr-pill-box">
+                  <button
+                    type="button"
+                    class="btn btn-sm curr-select-btn"
+                    :class="currencyMode === 'INR' ? 'btn-primary' : 'btn-secondary'"
+                    @click="setCurrencyMode('INR')"
+                  >
+                    ₹ INR
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm curr-select-btn"
+                    :class="currencyMode === 'USD' ? 'btn-primary' : 'btn-secondary'"
+                    @click="setCurrencyMode('USD')"
+                  >
+                    $ USD
+                  </button>
+                </div>
+              </div>
+
+              <router-link to="/payment" class="btn btn-sm btn-primary" style="font-weight: 700;">
+                <span>+ New Payment (F7)</span>
+              </router-link>
+
+              <button
+                type="button"
+                class="btn btn-sm btn-success"
+                style="font-weight: 700; display: inline-flex; align-items: center; gap: 6px;"
+                @click="exportPaymentCSV"
+              >
+                <span>📥 Export CSV</span>
+              </button>
+
+              <button
+                type="button"
+                class="btn btn-sm btn-secondary"
+                @click="loadPaymentData"
+                title="Reload Entries"
+              >
+                🔄 Refresh
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI Summary Cards -->
+          <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px;">
+            <div class="stat-card" style="border-left: 4px solid var(--blue); background: var(--panel-soft); padding: 12px 16px; border-radius: 6px;">
+              <div style="font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 700;">Total Paid Amount</div>
+              <div style="font-size: 20px; font-weight: 800; color: var(--text); margin-top: 4px;">
+                {{ formatMoney(paymentSummary.total_payments_amount) }}
+              </div>
+              <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">
+                Across {{ paymentSummary.submitted_entries || 0 }} submitted entries
+              </div>
+            </div>
+
+            <div class="stat-card" style="border-left: 4px solid var(--green); background: var(--panel-soft); padding: 12px 16px; border-radius: 6px;">
+              <div style="font-size: 11px; text-transform: uppercase; color: var(--green); font-weight: 700;">Total Payment Entries</div>
+              <div style="font-size: 20px; font-weight: 800; color: var(--green); margin-top: 4px;">
+                {{ paymentRecords.length }}
+              </div>
+              <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">
+                Multi-entry installments
+              </div>
+            </div>
+
+            <div class="stat-card" style="border-left: 4px solid #8b5cf6; background: var(--panel-soft); padding: 12px 16px; border-radius: 6px;">
+              <div style="font-size: 11px; text-transform: uppercase; color: #8b5cf6; font-weight: 700;">Average Payment Value</div>
+              <div style="font-size: 20px; font-weight: 800; color: #8b5cf6; margin-top: 4px;">
+                {{ formatMoney(paymentSummary.average_payment) }}
+              </div>
+              <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">
+                Per transaction
+              </div>
+            </div>
+
+            <div class="stat-card" style="border-left: 4px solid var(--amber); background: var(--panel-soft); padding: 12px 16px; border-radius: 6px;">
+              <div style="font-size: 11px; text-transform: uppercase; color: var(--amber); font-weight: 700;">Brokers Paid</div>
+              <div style="font-size: 20px; font-weight: 800; color: var(--amber); margin-top: 4px;">
+                {{ paymentSummary.unique_brokers_count || 0 }}
+              </div>
+              <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">
+                Distinct entities
+              </div>
+            </div>
+          </div>
+
+          <!-- Payment Modes Pills Breakdown -->
+          <div v-if="paymentSummary.mode_breakdown && Object.keys(paymentSummary.mode_breakdown).length > 0" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
+            <span style="font-size: 11px; font-weight: 700; color: var(--muted); align-self: center;">Mode Breakdown:</span>
+            <span
+              v-for="(info, mode) in paymentSummary.mode_breakdown"
+              :key="mode"
+              class="badge badge-purple"
+              style="font-size: 11px; padding: 3px 8px;"
+            >
+              <strong>{{ mode }}</strong>: {{ formatMoney(info.amount) }} ({{ info.count }})
+            </span>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="register-filter-bar">
+            <div class="form-group filter-date">
+              <label>From Date</label>
+              <input v-model="payFilters.from_date" type="date" @change="loadPaymentData" />
+            </div>
+
+            <div class="form-group filter-date">
+              <label>To Date</label>
+              <input v-model="payFilters.to_date" type="date" @change="loadPaymentData" />
+            </div>
+
+            <div class="form-group filter-broker">
+              <label>Filter Broker</label>
+              <TypeaheadSelect
+                v-model="payFilters.broker"
+                doctype="Brokers"
+                placeholder="All Brokers..."
+                @select="onPayBrokerFilter"
+              />
+            </div>
+
+            <div class="form-group" style="min-width: 130px;">
+              <label>Payment Mode</label>
+              <select v-model="payFilters.payment_mode" @change="loadPaymentData">
+                <option value="All">All Modes</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Cheque">Cheque</option>
+                <option value="Cash">Cash</option>
+                <option value="RTGS / NEFT">RTGS / NEFT</option>
+                <option value="UPI">UPI</option>
+                <option value="Demand Draft">Demand Draft</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="min-width: 120px;">
+              <label>Status</label>
+              <select v-model="payFilters.status" @change="loadPaymentData">
+                <option value="All">All Statuses</option>
+                <option value="Submitted">Submitted</option>
+                <option value="Draft">Draft</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
+
+            <div class="form-group filter-search" style="flex: 1;">
+              <label>Instant Search (Payment ID / Voucher / Broker / Ref)</label>
+              <input
+                v-model="payFilters.query"
+                type="text"
+                placeholder="Search..."
+                @input="loadPaymentData"
+              />
+            </div>
+
+            <div class="filter-actions">
+              <button type="button" class="btn btn-secondary btn-sm" @click="resetPayFilters">
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <!-- Payment Register Table -->
+          <div class="register-table-wrapper">
+            <table class="data-table register-data-table">
+              <thead>
+                <tr>
+                  <th style="min-width: 95px;">Date</th>
+                  <th style="min-width: 140px;">Payment ID</th>
+                  <th style="min-width: 140px;">Voucher No.</th>
+                  <th style="min-width: 180px;">Broker Name</th>
+                  <th style="min-width: 140px;">Mode &amp; Reference</th>
+                  <th style="min-width: 110px; text-align: right;">Voucher Total ({{ currencySymbol }})</th>
+                  <th style="min-width: 110px; text-align: right;">This Payment ({{ currencySymbol }})</th>
+                  <th style="min-width: 110px; text-align: right;">Total Paid So Far ({{ currencySymbol }})</th>
+                  <th style="min-width: 110px; text-align: right;">Remaining Bal ({{ currencySymbol }})</th>
+                  <th style="min-width: 80px; text-align: center;">Status</th>
+                  <th style="min-width: 90px; text-align: center;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="paymentRecords.length === 0">
+                  <td colspan="11" class="empty-cell">
+                    No payment entries found matching criteria. Click "+ New Payment" to record.
+                  </td>
+                </tr>
+                <tr v-for="r in paymentRecords" :key="r.name">
+                  <td>{{ r.posting_date }}</td>
+                  <td class="col-id">
+                    <span style="font-family: monospace; font-weight: 700; color: var(--blue);">
+                      {{ r.name }}
+                    </span>
+                  </td>
+                  <td>
+                    <a
+                      :href="`/app/${r.voucher_type === 'Broker Sales Entry' ? 'broker-sales-entry' : 'broker-purchase-entry'}/${r.voucher_no}`"
+                      target="_blank"
+                      style="color: var(--blue); font-weight: 700; text-decoration: none;"
+                    >
+                      {{ r.voucher_no }} ↗
+                    </a>
+                  </td>
+                  <td>
+                    <div style="font-weight: 600; color: var(--navy);">{{ r.broker_name || r.broker }}</div>
+                  </td>
+                  <td>
+                    <span style="font-weight: 600;">{{ r.payment_mode || 'Bank Transfer' }}</span>
+                    <span v-if="r.reference_no" style="display: block; font-size: 11px; color: var(--muted);">
+                      Ref: {{ r.reference_no }}
+                    </span>
+                  </td>
+                  <td class="text-right font-bold blue-text">
+                    {{ formatMoney(r.voucher_total_amount) }}
+                  </td>
+                  <td class="text-right font-extrabold green-text" style="font-size: 13px;">
+                    {{ formatMoney(r.amount) }}
+                  </td>
+                  <td class="text-right font-semibold">
+                    {{ formatMoney(r.total_paid_after) }}
+                  </td>
+                  <td class="text-right font-bold" :style="{ color: r.balance_amount > 0 ? 'var(--amber)' : 'var(--green)' }">
+                    {{ formatMoney(r.balance_amount) }}
+                  </td>
+                  <td style="text-align: center;">
+                    <span
+                      class="badge"
+                      :class="r.status === 'Submitted' ? 'badge-green' : (r.status === 'Cancelled' ? 'badge-red' : 'badge-amber')"
+                      style="font-size: 10px; padding: 2px 6px;"
+                    >
+                      {{ r.status }}
+                    </span>
+                  </td>
+                  <td style="text-align: center;">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-secondary"
+                      style="font-size: 11px; padding: 2px 8px; font-weight: 700;"
+                      @click="openVoucherLedger(r.voucher_no, r.voucher_type)"
+                      title="View all multi-entries ledger for this voucher"
+                    >
+                      <span>👁️ Ledger</span>
+                    </button>
+                  </td>
+                </tr>
+
+                <!-- Totals row -->
+                <tr v-if="paymentRecords.length > 0" class="register-overall-totals-row">
+                  <td colspan="5" class="overall-totals-title">
+                    Total ({{ paymentRecords.length }} Payments):
+                  </td>
+                  <td></td>
+                  <td class="text-right overall-totals-val" style="color: #4ade80;">
+                    {{ formatMoney(paymentSummary.total_payments_amount) }}
+                  </td>
+                  <td colspan="4"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </template>
+
+        <!-- ======================================================== -->
+        <!-- VIEW 5: RECEIPT REGISTER (TRADE INFLOW AUDIT)            -->
+        <!-- ======================================================== -->
+        <template v-else-if="currentType === 'Receipt'">
+          <!-- Subnav & Actions -->
+          <div class="register-subnav-bar">
+            <div style="font-size: 13px; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 8px;">
+              <span>🧾 Broker Receipt Audit Register</span>
+              <span class="badge badge-green">{{ receiptRecords.length }} Receipts</span>
+            </div>
+
+            <div class="register-top-actions">
+              <div class="register-currency-toggle" title="Switch Register Currency View (USD / INR)">
+                <span class="curr-toggle-label">Currency:</span>
+                <div class="curr-pill-box">
+                  <button
+                    type="button"
+                    class="btn btn-sm curr-select-btn"
+                    :class="currencyMode === 'INR' ? 'btn-primary' : 'btn-secondary'"
+                    @click="setCurrencyMode('INR')"
+                  >
+                    ₹ INR
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm curr-select-btn"
+                    :class="currencyMode === 'USD' ? 'btn-primary' : 'btn-secondary'"
+                    @click="setCurrencyMode('USD')"
+                  >
+                    $ USD
+                  </button>
+                </div>
+              </div>
+
+              <router-link to="/receipt" class="btn btn-sm btn-success" style="font-weight: 700;">
+                <span>+ New Receipt (F6)</span>
+              </router-link>
+
+              <button
+                type="button"
+                class="btn btn-sm btn-success"
+                style="font-weight: 700; display: inline-flex; align-items: center; gap: 6px;"
+                @click="exportReceiptCSV"
+              >
+                <span>📥 Export CSV</span>
+              </button>
+
+              <button
+                type="button"
+                class="btn btn-sm btn-secondary"
+                @click="loadReceiptData"
+                title="Reload Entries"
+              >
+                🔄 Refresh
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI Summary Cards -->
+          <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px;">
+            <div class="stat-card" style="border-left: 4px solid var(--green); background: var(--panel-soft); padding: 12px 16px; border-radius: 6px;">
+              <div style="font-size: 11px; text-transform: uppercase; color: var(--green); font-weight: 700;">Total Received Amount</div>
+              <div style="font-size: 20px; font-weight: 800; color: var(--text); margin-top: 4px;">
+                {{ formatMoney(receiptSummary.total_receipts_amount) }}
+              </div>
+              <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">
+                Across {{ receiptSummary.submitted_entries || 0 }} submitted entries
+              </div>
+            </div>
+
+            <div class="stat-card" style="border-left: 4px solid var(--blue); background: var(--panel-soft); padding: 12px 16px; border-radius: 6px;">
+              <div style="font-size: 11px; text-transform: uppercase; color: var(--blue); font-weight: 700;">Total Receipt Entries</div>
+              <div style="font-size: 20px; font-weight: 800; color: var(--blue); margin-top: 4px;">
+                {{ receiptRecords.length }}
+              </div>
+              <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">
+                Multi-entry collections
+              </div>
+            </div>
+
+            <div class="stat-card" style="border-left: 4px solid #8b5cf6; background: var(--panel-soft); padding: 12px 16px; border-radius: 6px;">
+              <div style="font-size: 11px; text-transform: uppercase; color: #8b5cf6; font-weight: 700;">Average Receipt Value</div>
+              <div style="font-size: 20px; font-weight: 800; color: #8b5cf6; margin-top: 4px;">
+                {{ formatMoney(receiptSummary.average_receipt) }}
+              </div>
+              <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">
+                Per collection
+              </div>
+            </div>
+
+            <div class="stat-card" style="border-left: 4px solid var(--amber); background: var(--panel-soft); padding: 12px 16px; border-radius: 6px;">
+              <div style="font-size: 11px; text-transform: uppercase; color: var(--amber); font-weight: 700;">Brokers Received</div>
+              <div style="font-size: 20px; font-weight: 800; color: var(--amber); margin-top: 4px;">
+                {{ receiptSummary.unique_brokers_count || 0 }}
+              </div>
+              <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">
+                Distinct entities
+              </div>
+            </div>
+          </div>
+
+          <!-- Receipt Modes Pills Breakdown -->
+          <div v-if="receiptSummary.mode_breakdown && Object.keys(receiptSummary.mode_breakdown).length > 0" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
+            <span style="font-size: 11px; font-weight: 700; color: var(--muted); align-self: center;">Mode Breakdown:</span>
+            <span
+              v-for="(info, mode) in receiptSummary.mode_breakdown"
+              :key="mode"
+              class="badge badge-purple"
+              style="font-size: 11px; padding: 3px 8px;"
+            >
+              <strong>{{ mode }}</strong>: {{ formatMoney(info.amount) }} ({{ info.count }})
+            </span>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="register-filter-bar">
+            <div class="form-group filter-date">
+              <label>From Date</label>
+              <input v-model="rcpFilters.from_date" type="date" @change="loadReceiptData" />
+            </div>
+
+            <div class="form-group filter-date">
+              <label>To Date</label>
+              <input v-model="rcpFilters.to_date" type="date" @change="loadReceiptData" />
+            </div>
+
+            <div class="form-group filter-broker">
+              <label>Filter Broker</label>
+              <TypeaheadSelect
+                v-model="rcpFilters.broker"
+                doctype="Brokers"
+                placeholder="All Brokers..."
+                :for-sales="1"
+                @select="onRcpBrokerFilter"
+              />
+            </div>
+
+            <div class="form-group" style="min-width: 130px;">
+              <label>Payment Mode</label>
+              <select v-model="rcpFilters.payment_mode" @change="loadReceiptData">
+                <option value="All">All Modes</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Cheque">Cheque</option>
+                <option value="Cash">Cash</option>
+                <option value="RTGS / NEFT">RTGS / NEFT</option>
+                <option value="UPI">UPI</option>
+                <option value="Demand Draft">Demand Draft</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="min-width: 120px;">
+              <label>Status</label>
+              <select v-model="rcpFilters.status" @change="loadReceiptData">
+                <option value="All">All Statuses</option>
+                <option value="Submitted">Submitted</option>
+                <option value="Draft">Draft</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
+
+            <div class="form-group filter-search" style="flex: 1;">
+              <label>Instant Search (Receipt ID / Voucher / Broker / Ref)</label>
+              <input
+                v-model="rcpFilters.query"
+                type="text"
+                placeholder="Search..."
+                @input="loadReceiptData"
+              />
+            </div>
+
+            <div class="filter-actions">
+              <button type="button" class="btn btn-secondary btn-sm" @click="resetRcpFilters">
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <!-- Receipt Register Table -->
+          <div class="register-table-wrapper">
+            <table class="data-table register-data-table">
+              <thead>
+                <tr>
+                  <th style="min-width: 95px;">Date</th>
+                  <th style="min-width: 140px;">Receipt ID</th>
+                  <th style="min-width: 140px;">Voucher No.</th>
+                  <th style="min-width: 180px;">Broker Name</th>
+                  <th style="min-width: 140px;">Mode &amp; Reference</th>
+                  <th style="min-width: 110px; text-align: right;">Voucher Total ({{ currencySymbol }})</th>
+                  <th style="min-width: 110px; text-align: right;">This Receipt ({{ currencySymbol }})</th>
+                  <th style="min-width: 110px; text-align: right;">Total Received ({{ currencySymbol }})</th>
+                  <th style="min-width: 110px; text-align: right;">Remaining Bal ({{ currencySymbol }})</th>
+                  <th style="min-width: 80px; text-align: center;">Status</th>
+                  <th style="min-width: 90px; text-align: center;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="receiptRecords.length === 0">
+                  <td colspan="11" class="empty-cell">
+                    No receipt entries found matching criteria. Click "+ New Receipt" to record.
+                  </td>
+                </tr>
+                <tr v-for="r in receiptRecords" :key="r.name">
+                  <td>{{ r.posting_date }}</td>
+                  <td class="col-id">
+                    <span style="font-family: monospace; font-weight: 700; color: var(--green);">
+                      {{ r.name }}
+                    </span>
+                  </td>
+                  <td>
+                    <a
+                      :href="`/app/${r.voucher_type === 'Broker Purchase Entry' ? 'broker-purchase-entry' : 'broker-sales-entry'}/${r.voucher_no}`"
+                      target="_blank"
+                      style="color: var(--green); font-weight: 700; text-decoration: none;"
+                    >
+                      {{ r.voucher_no }} ↗
+                    </a>
+                  </td>
+                  <td>
+                    <div style="font-weight: 600; color: var(--navy);">{{ r.broker_name || r.broker }}</div>
+                  </td>
+                  <td>
+                    <span style="font-weight: 600;">{{ r.payment_mode || 'Bank Transfer' }}</span>
+                    <span v-if="r.reference_no" style="display: block; font-size: 11px; color: var(--muted);">
+                      Ref: {{ r.reference_no }}
+                    </span>
+                  </td>
+                  <td class="text-right font-bold blue-text">
+                    {{ formatMoney(r.voucher_total_amount) }}
+                  </td>
+                  <td class="text-right font-extrabold green-text" style="font-size: 13px;">
+                    {{ formatMoney(r.amount) }}
+                  </td>
+                  <td class="text-right font-semibold">
+                    {{ formatMoney(r.total_paid_after) }}
+                  </td>
+                  <td class="text-right font-bold" :style="{ color: r.balance_amount > 0 ? 'var(--amber)' : 'var(--green)' }">
+                    {{ formatMoney(r.balance_amount) }}
+                  </td>
+                  <td style="text-align: center;">
+                    <span
+                      class="badge"
+                      :class="r.status === 'Submitted' ? 'badge-green' : (r.status === 'Cancelled' ? 'badge-red' : 'badge-amber')"
+                      style="font-size: 10px; padding: 2px 6px;"
+                    >
+                      {{ r.status }}
+                    </span>
+                  </td>
+                  <td style="text-align: center;">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-secondary"
+                      style="font-size: 11px; padding: 2px 8px; font-weight: 700;"
+                      @click="openVoucherLedger(r.voucher_no, r.voucher_type)"
+                      title="View all multi-entries ledger for this voucher"
+                    >
+                      <span>👁️ Ledger</span>
+                    </button>
+                  </td>
+                </tr>
+
+                <!-- Totals row -->
+                <tr v-if="receiptRecords.length > 0" class="register-overall-totals-row">
+                  <td colspan="5" class="overall-totals-title">
+                    Total ({{ receiptRecords.length }} Receipts):
+                  </td>
+                  <td></td>
+                  <td class="text-right overall-totals-val" style="color: #4ade80;">
+                    {{ formatMoney(receiptSummary.total_receipts_amount) }}
+                  </td>
+                  <td colspan="4"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </template>
       </div>
     </div>
 
@@ -1164,7 +1766,7 @@
     <MenuPanel
       section-title="Registers Menu"
       :items="menuItems"
-      :active-index="currentType === 'SalesOutstanding' ? 1 : (currentType === 'ItemWise' ? 2 : (currentType === 'Purchase' ? 3 : 4))"
+      :active-index="currentType === 'SalesOutstanding' ? 1 : (currentType === 'ItemWise' ? 2 : (currentType === 'Purchase' ? 3 : (currentType === 'Sell' || currentType === 'Sales' ? 4 : (currentType === 'Payment' ? 5 : 6))))"
       @select="handleSelect"
     />
 
@@ -1224,6 +1826,15 @@
         </div>
       </div>
     </div>
+
+    <!-- Multi-Entries Installment Ledger Modal -->
+    <VoucherMultiEntriesModal
+      :is-open="isLedgerModalOpen"
+      :voucher-no="selectedLedgerVoucherNo"
+      :voucher-type="selectedLedgerVoucherType"
+      @close="isLedgerModalOpen = false"
+      @payment-created="onLedgerPaymentCreated"
+    />
   </div>
 </template>
 
@@ -1235,10 +1846,19 @@ import { showToast } from '../composables/useKeyboardEngine'
 import { useDollarRate, currencyMode, dollarState, setCurrencyMode } from '../composables/useDollarRate'
 import TypeaheadSelect from '../components/TypeaheadSelect.vue'
 import MenuPanel from '../components/common/MenuPanel.vue'
+import VoucherMultiEntriesModal from '../components/VoucherMultiEntriesModal.vue'
 
 const route = useRoute()
 const router = useRouter()
-const { getEntries, searchEntities, getSalesOutstandingRegister, settleSalesEntry, getItemWiseRegister } = useFrappeApi()
+const {
+  getEntries,
+  searchEntities,
+  getSalesOutstandingRegister,
+  settleSalesEntry,
+  getItemWiseRegister,
+  getPaymentRegister,
+  getReceiptRegister,
+} = useFrappeApi()
 const { toUsd, toInr, formatUsd } = useDollarRate()
 
 const currencySymbol = computed(() => (currencyMode.value === 'USD' ? '$' : '₹'))
@@ -1502,14 +2122,26 @@ const voucherSummaryList = computed(() => {
       )
     })
     .map((r) => {
+      const taxable = Number(r.trade_amount) || 0
+      const gst = Number(r.total_gst_amount) || 0
+      const total = Number(r.grand_total) || (taxable + gst) || 0
+      const settled = Number(r.settled_amount) || 0
+      const outstanding = r.outstanding_amount !== undefined && r.outstanding_amount !== null
+        ? Number(r.outstanding_amount)
+        : Math.max(0, total - settled)
+
       return {
         date: r.posting_date,
         voucher_no: r.name,
         party_name: r.party_name || r.broker_name || r.broker || 'Direct Party',
         broker_name: r.broker_name || r.broker || '—',
-        taxable_amount: Number(r.trade_amount) || 0,
-        gst_amount: Number(r.total_gst_amount) || 0,
-        total_amount: Number(r.grand_total) || (Number(r.trade_amount) + Number(r.total_gst_amount)) || 0,
+        taxable_amount: taxable,
+        gst_amount: gst,
+        total_amount: total,
+        settled_amount: settled,
+        outstanding_amount: outstanding,
+        settlement_status: r.settlement_status || (settled >= total && total > 0 ? 'Settled' : (settled > 0 ? 'Partially Settled' : 'Pending')),
+        payment_entries_count: r.payment_entries_count || 0,
         brokerage_amount: Number(r.brokerage_amount) || 0,
         status: r.status || 'Submitted',
       }
@@ -1767,6 +2399,10 @@ const switchType = (type) => {
     loadSalesOutstanding()
   } else if (type === 'ItemWise') {
     loadItemWiseData()
+  } else if (type === 'Payment') {
+    loadPaymentData()
+  } else if (type === 'Receipt') {
+    loadReceiptData()
   } else {
     loadData()
   }
@@ -1863,6 +2499,250 @@ const formatNumber = (val) => {
   return n.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
 }
 
+// -------------------------------------------------------------
+// Multi-Entries Ledger Modal State & Handlers
+// -------------------------------------------------------------
+const isLedgerModalOpen = ref(false)
+const selectedLedgerVoucherNo = ref('')
+const selectedLedgerVoucherType = ref('Broker Purchase Entry')
+
+const openVoucherLedger = (voucherNo, voucherType) => {
+  selectedLedgerVoucherNo.value = voucherNo
+  selectedLedgerVoucherType.value =
+    voucherType ||
+    (currentType.value === 'Sell' || currentType.value === 'Sales' || currentType.value === 'Receipt'
+      ? 'Broker Sales Entry'
+      : 'Broker Purchase Entry')
+  isLedgerModalOpen.value = true
+}
+
+const onLedgerPaymentCreated = () => {
+  if (currentType.value === 'Payment') {
+    loadPaymentData()
+  } else if (currentType.value === 'Receipt') {
+    loadReceiptData()
+  } else if (currentType.value === 'SalesOutstanding') {
+    loadSalesOutstanding()
+  } else {
+    loadData()
+  }
+}
+
+// -------------------------------------------------------------
+// Payment Register State & Handlers
+// -------------------------------------------------------------
+const paymentRecords = ref([])
+const paymentSummary = reactive({
+  total_payments_amount: 0,
+  submitted_entries: 0,
+  average_payment: 0,
+  unique_brokers_count: 0,
+  mode_breakdown: {},
+})
+
+const payFilters = reactive({
+  from_date: '',
+  to_date: '',
+  broker: '',
+  broker_name: '',
+  payment_mode: 'All',
+  status: 'All',
+  query: '',
+})
+
+const onPayBrokerFilter = (b) => {
+  payFilters.broker = b ? (b.id || b.name) : ''
+  payFilters.broker_name = b ? (b.label || b.name) : ''
+  loadPaymentData()
+}
+
+const resetPayFilters = () => {
+  payFilters.from_date = ''
+  payFilters.to_date = ''
+  payFilters.broker = ''
+  payFilters.broker_name = ''
+  payFilters.payment_mode = 'All'
+  payFilters.status = 'All'
+  payFilters.query = ''
+  loadPaymentData()
+}
+
+const loadPaymentData = async () => {
+  try {
+    const res = await getPaymentRegister({
+      from_date: payFilters.from_date || undefined,
+      to_date: payFilters.to_date || undefined,
+      broker: payFilters.broker || undefined,
+      payment_mode: payFilters.payment_mode !== 'All' ? payFilters.payment_mode : undefined,
+      status: payFilters.status !== 'All' ? payFilters.status : undefined,
+      query: payFilters.query || undefined,
+    })
+    paymentRecords.value = res.records || []
+    if (res.summary) {
+      Object.assign(paymentSummary, res.summary)
+    }
+  } catch (e) {
+    console.error('Failed to load payment register:', e)
+  }
+}
+
+const exportPaymentCSV = () => {
+  const rows = [
+    [
+      'Date',
+      'Payment ID',
+      'Voucher Type',
+      'Voucher No',
+      'Broker Name',
+      'Payment Mode',
+      'Reference No',
+      'Voucher Total',
+      'Payment Amount',
+      'Total Paid So Far',
+      'Remaining Balance',
+      'Status',
+    ],
+  ]
+  paymentRecords.value.forEach((r) => {
+    rows.push([
+      r.posting_date || '',
+      r.name || '',
+      r.voucher_type || '',
+      r.voucher_no || '',
+      r.broker_name || r.broker || '',
+      r.payment_mode || '',
+      r.reference_no || '',
+      r.voucher_total_amount || 0,
+      r.amount || 0,
+      r.total_paid_after || 0,
+      r.balance_amount || 0,
+      r.status || 'Submitted',
+    ])
+  })
+  downloadCSV(rows, `Payment_Register_${new Date().toISOString().split('T')[0]}.csv`)
+}
+
+// -------------------------------------------------------------
+// Receipt Register State & Handlers
+// -------------------------------------------------------------
+const receiptRecords = ref([])
+const receiptSummary = reactive({
+  total_receipts_amount: 0,
+  submitted_entries: 0,
+  average_receipt: 0,
+  unique_brokers_count: 0,
+  mode_breakdown: {},
+})
+
+const rcpFilters = reactive({
+  from_date: '',
+  to_date: '',
+  broker: '',
+  broker_name: '',
+  payment_mode: 'All',
+  status: 'All',
+  query: '',
+})
+
+const onRcpBrokerFilter = (b) => {
+  rcpFilters.broker = b ? (b.id || b.name) : ''
+  rcpFilters.broker_name = b ? (b.label || b.name) : ''
+  loadReceiptData()
+}
+
+const resetRcpFilters = () => {
+  rcpFilters.from_date = ''
+  rcpFilters.to_date = ''
+  rcpFilters.broker = ''
+  rcpFilters.broker_name = ''
+  rcpFilters.payment_mode = 'All'
+  rcpFilters.status = 'All'
+  rcpFilters.query = ''
+  loadReceiptData()
+}
+
+const loadReceiptData = async () => {
+  try {
+    const res = await getReceiptRegister({
+      from_date: rcpFilters.from_date || undefined,
+      to_date: rcpFilters.to_date || undefined,
+      broker: rcpFilters.broker || undefined,
+      payment_mode: rcpFilters.payment_mode !== 'All' ? rcpFilters.payment_mode : undefined,
+      status: rcpFilters.status !== 'All' ? rcpFilters.status : undefined,
+      query: rcpFilters.query || undefined,
+    })
+    receiptRecords.value = res.records || []
+    if (res.summary) {
+      Object.assign(receiptSummary, res.summary)
+    }
+  } catch (e) {
+    console.error('Failed to load receipt register:', e)
+  }
+}
+
+const exportReceiptCSV = () => {
+  const rows = [
+    [
+      'Date',
+      'Receipt ID',
+      'Voucher Type',
+      'Voucher No',
+      'Broker Name',
+      'Payment Mode',
+      'Reference No',
+      'Voucher Total',
+      'Receipt Amount',
+      'Total Received So Far',
+      'Remaining Balance',
+      'Status',
+    ],
+  ]
+  receiptRecords.value.forEach((r) => {
+    rows.push([
+      r.posting_date || '',
+      r.name || '',
+      r.voucher_type || '',
+      r.voucher_no || '',
+      r.broker_name || r.broker || '',
+      r.payment_mode || '',
+      r.reference_no || '',
+      r.voucher_total_amount || 0,
+      r.amount || 0,
+      r.total_paid_after || 0,
+      r.balance_amount || 0,
+      r.status || 'Submitted',
+    ])
+  })
+  downloadCSV(rows, `Receipt_Register_${new Date().toISOString().split('T')[0]}.csv`)
+}
+
+const downloadCSV = (rows, filename) => {
+  const csvContent = rows
+    .map((r) =>
+      r
+        .map((cell) => {
+          const str = cell === null || cell === undefined ? '' : String(cell)
+          if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+            return `"${str.replace(/"/g, '""')}"`
+          }
+          return str
+        })
+        .join(',')
+    )
+    .join('\r\n')
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.setAttribute('href', url)
+  link.setAttribute('download', filename)
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+  showToast(`📥 Exported ${filename}`)
+}
+
 // Right-side Menu Items
 const menuItems = [
   { isHeader: true, label: '📋 REGISTERS' },
@@ -1870,14 +2750,18 @@ const menuItems = [
   { key: 'I', label: 'Item-Wise Register', action: () => switchType('ItemWise') },
   { key: 'P', label: 'Purchase Register', action: () => switchType('Purchase') },
   { key: 'S', label: 'Sales Register', action: () => switchType('Sell') },
+  { key: 'M', label: 'Payment Register', action: () => switchType('Payment') },
+  { key: 'R', label: 'Receipt Register', action: () => switchType('Receipt') },
 
   { isHeader: true, label: '⚡ NEW VOUCHERS' },
   { key: 'F9', label: 'New Purchase Entry', action: () => router.push('/purchase') },
   { key: 'F8', label: 'New Sales Entry', action: () => router.push('/sell') },
+  { key: 'F7', label: 'New Payment Entry', action: () => router.push('/payment') },
+  { key: 'F6', label: 'New Receipt Entry', action: () => router.push('/receipt') },
 
   { isHeader: true, label: '🏢 MASTERS' },
   { key: 'B', label: 'Brokers Directory', action: () => router.push('/brokers') },
-  { key: 'R', label: 'Rate Configurations', action: () => router.push('/rate-configs') },
+  { key: 'K', label: 'Rate Configurations', action: () => router.push('/rate-configs') },
   { key: 'Esc', label: 'Gateway of Brokerage', action: () => router.push('/') },
 ]
 
@@ -1893,6 +2777,12 @@ const handleTypeFromQuery = (qType) => {
   } else if (qType === 'ItemWise' || qType === 'item-wise' || qType === 'items') {
     currentType.value = 'ItemWise'
     loadItemWiseData()
+  } else if (qType === 'Payment' || qType === 'payment') {
+    currentType.value = 'Payment'
+    loadPaymentData()
+  } else if (qType === 'Receipt' || qType === 'receipt') {
+    currentType.value = 'Receipt'
+    loadReceiptData()
   } else if (qType === 'Sales' || qType === 'Sell') {
     currentType.value = 'Sell'
     loadData()

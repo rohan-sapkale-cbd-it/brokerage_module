@@ -9,3 +9,4 @@ class DollarRateSettings(Document):
     def validate(self):
         if self.usd_to_inr_rate and flt(self.usd_to_inr_rate) > 0:
             self.inr_to_usd_rate = round(1.0 / flt(self.usd_to_inr_rate), 6)
+

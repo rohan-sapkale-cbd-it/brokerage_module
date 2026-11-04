@@ -21,3 +21,4 @@ frappe.ui.form.on('Dollar Rate Settings', {
 		}).addClass('btn-primary');
 	},
 });
+

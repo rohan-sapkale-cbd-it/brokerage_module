@@ -151,3 +151,4 @@ Today's engineering effort for the **Brokerage Module** focused on two major mil
 1. **Broker Contact Quick-Actions**: Add 1-click WhatsApp (`https://wa.me/91...`) and direct Call links on the broker mobile number in the directory.
 2. **Automated Forex History Log**: Add a historical exchange rate log table if daily rate audit trails are required for tax compliance.
 3. **Multi-Currency PDF Print Format**: Provide an option in voucher print formats to output both INR and USD values on client invoices.
+

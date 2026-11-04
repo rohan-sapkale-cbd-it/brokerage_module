@@ -211,5 +211,24 @@ class BrokerSalesEntry(Document):
     def on_submit(self):
         self.db_set("status", "Submitted")
 
+    def before_cancel(self):
+        # Prevent cancellation if active submitted receipts or payments exist
+        if frappe.db.table_exists("Broker Receipt Entry"):
+            active_rcp = frappe.db.get_value("Broker Receipt Entry", {"voucher_no": self.name, "docstatus": 1}, "name")
+            if active_rcp:
+                frappe.throw(
+                    _("Cannot cancel {0} because active Receipt Entry {1} exists. Please cancel the receipt entry first.").format(
+                        self.name, active_rcp
+                    )
+                )
+        if frappe.db.table_exists("Broker Payment Entry"):
+            active_pmt = frappe.db.get_value("Broker Payment Entry", {"voucher_no": self.name, "docstatus": 1}, "name")
+            if active_pmt:
+                frappe.throw(
+                    _("Cannot cancel {0} because active Payment Entry {1} exists. Please cancel the payment entry first.").format(
+                        self.name, active_pmt
+                    )
+                )
+
     def on_cancel(self):
         self.db_set("status", "Cancelled")

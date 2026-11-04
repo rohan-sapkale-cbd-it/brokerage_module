@@ -57,7 +57,7 @@
             <span class="section-tag">Direct Entries</span>
           </div>
 
-          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px;">
             <div class="feature-card" @click="router.push('/purchase')">
               <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                 <div>
@@ -77,6 +77,28 @@
                   <div class="card-desc">Sales trade entry with auto-price terms &amp; bags count</div>
                 </div>
                 <kbd>F8 / S</kbd>
+              </div>
+            </div>
+
+            <div class="feature-card" @click="router.push('/payment')">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div>
+                  <div class="card-subtitle" style="color: #2563eb;">Payment Entry 💳</div>
+                  <div class="card-title">Trade Payments</div>
+                  <div class="card-desc">Multi-entry installments against purchase vouchers</div>
+                </div>
+                <kbd>F7</kbd>
+              </div>
+            </div>
+
+            <div class="feature-card" @click="router.push('/receipt')">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div>
+                  <div class="card-subtitle" style="color: #059669;">Receipt Entry 🧾</div>
+                  <div class="card-title">Trade Receipts</div>
+                  <div class="card-desc">Multi-entry installments against sales vouchers</div>
+                </div>
+                <kbd>F6</kbd>
               </div>
             </div>
           </div>
@@ -120,6 +142,28 @@
                   <div class="card-desc">Sales commission log</div>
                 </div>
                 <kbd>S</kbd>
+              </div>
+            </div>
+
+            <div class="feature-card" @click="router.push('/registers?type=Payment')">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div>
+                  <div class="card-subtitle" style="color: #2563eb;">Payment Register 💳</div>
+                  <div class="card-title">Outflow Audit</div>
+                  <div class="card-desc">Multi-entry settlement audit</div>
+                </div>
+                <kbd>M</kbd>
+              </div>
+            </div>
+
+            <div class="feature-card" @click="router.push('/registers?type=Receipt')">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div>
+                  <div class="card-subtitle" style="color: #059669;">Receipt Register 🧾</div>
+                  <div class="card-title">Inflow Audit</div>
+                  <div class="card-desc">Collection installment audit</div>
+                </div>
+                <kbd>R</kbd>
               </div>
             </div>
 
@@ -285,20 +329,24 @@ const menuItems = [
   { isHeader: true, label: '⚡ OPERATIONS' },
   { key: 'P', label: 'Purchase Voucher Entry (F9)', action: () => router.push('/purchase') },
   { key: 'S', label: 'Sales Voucher Entry (F8)', action: () => router.push('/sell') },
+  { key: 'F7', label: 'Payment Voucher Entry (F7)', action: () => router.push('/payment') },
+  { key: 'F6', label: 'Receipt Voucher Entry (F6)', action: () => router.push('/receipt') },
 
   // 2. REGISTERS
   { isHeader: true, label: '📋 REGISTERS' },
   { key: 'O', label: 'Sales Outstanding Register (Due)', action: () => router.push('/registers?type=SalesOutstanding') },
-  { key: 'L', label: 'All Trade Registers', action: () => router.push('/registers') },
+  { key: 'M', label: 'Payment Register', action: () => router.push('/registers?type=Payment') },
+  { key: 'R', label: 'Receipt Register', action: () => router.push('/registers?type=Receipt') },
   { key: 'U', label: 'Purchase Register', action: () => router.push('/registers?type=Purchase') },
   { key: 'K', label: 'Sales Register', action: () => router.push('/registers?type=Sales') },
+  { key: 'L', label: 'All Trade Registers', action: () => router.push('/registers') },
 
   // 3. MASTERS
   { isHeader: true, label: '🏢 MASTERS' },
   { key: 'B', label: 'Brokers Directory', action: () => router.push('/brokers') },
   { key: 'I', label: 'Commodities & Stock Groups', action: () => router.push('/items') },
   { key: 'N', label: '+ New Broker (Full Screen)', action: () => openGlobalBrokerModal('') },
-  { key: 'R', label: 'Date-Wise Rate Configs', action: () => router.push('/rate-configs') },
+  { key: 'T', label: 'Date-Wise Rate Configs', action: () => router.push('/rate-configs') },
   { key: 'C', label: '+ New Rate Card', action: () => openGlobalRateModal('') },
   { key: 'D', label: 'Dollar Converter & Rates', action: () => openDollarConverter() },
 

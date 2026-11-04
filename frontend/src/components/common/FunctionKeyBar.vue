@@ -19,6 +19,8 @@ const { handleFunctionKey, handleEscape } = useKeyboardEngine()
 const keys = [
   { key: 'F1', label: 'Help' },
   { key: 'F2', label: 'Date' },
+  { key: 'F6', label: 'Receipt' },
+  { key: 'F7', label: 'Payment' },
   { key: 'F8', label: 'Sell Entry' },
   { key: 'F9', label: 'Purchase Entry' },
   { key: 'Esc', label: 'Gateway / Quit' },

@@ -1283,6 +1283,10 @@ def get_entries(entry_type="Purchase", from_date=None, to_date=None, broker=None
         "gst_rate", "cgst_rate", "cgst_amount", "sgst_rate", "sgst_amount", "total_gst_amount", "grand_total",
         "brokerage_method", "brokerage_rate", "brokerage_amount", "status", "rate_source"
     ]
+    for sf in ["settlement_status", "settled_amount", "outstanding_amount", "settled_brokerage", "outstanding_brokerage", "settlement_date"]:
+        if frappe.db.has_column(doctype, sf):
+            fields.append(sf)
+
     if entry_type == "Purchase":
         if frappe.db.has_column(doctype, "supplier"):
             fields.append("supplier")
@@ -1301,6 +1305,22 @@ def get_entries(entry_type="Purchase", from_date=None, to_date=None, broker=None
         order_by="posting_date desc, creation desc",
         limit=int(limit or 200),
     )
+
+    # Multi-entry counts and sums across payment and receipt entries
+    v_names = [r.name for r in records]
+    entry_counts = {}
+    if v_names:
+        tables_exist = []
+        if frappe.db.table_exists("Broker Payment Entry"):
+            tables_exist.append("SELECT voucher_no, amount FROM `tabBroker Payment Entry` WHERE voucher_no IN %(v_names)s AND docstatus = 1")
+        if frappe.db.table_exists("Broker Receipt Entry"):
+            tables_exist.append("SELECT voucher_no, amount FROM `tabBroker Receipt Entry` WHERE voucher_no IN %(v_names)s AND docstatus = 1")
+        if tables_exist:
+            union_query = " UNION ALL ".join(tables_exist)
+            sql_cnt = f"SELECT voucher_no, COUNT(*) as cnt, COALESCE(SUM(amount), 0) as paid_sum FROM ({union_query}) t GROUP BY voucher_no"
+            c_res = frappe.db.sql(sql_cnt, {"v_names": v_names}, as_dict=True)
+            for x in c_res:
+                entry_counts[x.voucher_no] = {"count": x.cnt, "paid": flt(x.paid_sum)}
 
     # Attach child items if present
     has_voucher_item_dt = frappe.db.exists("DocType", "Broker Voucher Item")
@@ -1366,12 +1386,29 @@ def get_entries(entry_type="Purchase", from_date=None, to_date=None, broker=None
         else:
             r["stock_groups_list"] = [r.get("stock_group")] if r.get("stock_group") else []
 
+        tot = flt(r.get("grand_total") or r.get("trade_amount") or 0)
+        e_info = entry_counts.get(r.name, {"count": 0, "paid": 0.0})
+        paid = max(flt(r.get("settled_amount") or 0), e_info["paid"])
+        bal = max(0.0, round(tot - paid, 2))
+        r["total_amount"] = tot
+        r["paid_amount"] = paid
+        r["balance_amount"] = bal
+        r["payment_entries_count"] = e_info["count"]
+        if bal <= 0 and tot > 0:
+            r["settlement_status"] = "Settled"
+        elif paid > 0:
+            r["settlement_status"] = "Partially Settled"
+        else:
+            r["settlement_status"] = r.get("settlement_status") or "Pending"
+
     total_trade = sum(flt(r.trade_amount) for r in records)
     total_brokerage = sum(flt(r.brokerage_amount) for r in records)
     total_qty = sum(flt(r.quantity) for r in records)
     total_bags = sum(flt(r.get("bags") or 0) for r in records)
     total_gst = sum(flt(r.get("total_gst_amount") or 0) for r in records)
     total_grand = sum(flt(r.get("grand_total") or r.get("trade_amount") or 0) for r in records)
+    total_settled = sum(flt(r.get("paid_amount") or 0) for r in records)
+    total_outstanding = sum(flt(r.get("balance_amount") or 0) for r in records)
 
     return {
         "records": records,
@@ -1382,6 +1419,8 @@ def get_entries(entry_type="Purchase", from_date=None, to_date=None, broker=None
         "total_bags": round(total_bags, 2),
         "total_gst": round(total_gst, 2),
         "total_grand": round(total_grand, 2),
+        "total_settled": round(total_settled, 2),
+        "total_outstanding": round(total_outstanding, 2),
     }
 
 
@@ -1859,6 +1898,7 @@ def get_sales_outstanding_register(from_date=None, to_date=None, broker=None, se
     return {
         "records": records,
         "broker_summary": broker_summary,
+        "brackets": ageing_buckets,
         "summary": {
             "total_vouchers": len(records),
             "pending_vouchers": pending_count,
@@ -1890,8 +1930,10 @@ def settle_sales_entry(voucher_id=None, settled_trade_amount=None, settled_broke
     raw_mark_full = mark_full if mark_full is not None else frappe.form_dict.get("mark_full")
     is_mark_full = raw_mark_full in (1, "1", True, "true")
 
+    total_voucher_amt = flt(doc.grand_total if flt(doc.grand_total) > 0 else doc.trade_amount)
+
     if is_mark_full:
-        doc.settled_amount = doc.trade_amount
+        doc.settled_amount = total_voucher_amt
         doc.settled_brokerage = doc.brokerage_amount
         doc.outstanding_amount = 0.0
         doc.outstanding_brokerage = 0.0
@@ -1903,10 +1945,10 @@ def settle_sales_entry(voucher_id=None, settled_trade_amount=None, settled_broke
         if settled_brokerage is not None:
             doc.settled_brokerage = flt(settled_brokerage)
 
-        doc.outstanding_amount = max(0.0, round(flt(doc.trade_amount) - flt(doc.settled_amount), 2))
+        doc.outstanding_amount = max(0.0, round(total_voucher_amt - flt(doc.settled_amount), 2))
         doc.outstanding_brokerage = max(0.0, round(flt(doc.brokerage_amount) - flt(doc.settled_brokerage), 2))
 
-        if doc.outstanding_brokerage <= 0 and (doc.settled_brokerage > 0 or doc.settled_amount >= doc.trade_amount):
+        if doc.outstanding_brokerage <= 0 and (doc.settled_brokerage > 0 or doc.settled_amount >= total_voucher_amt):
             doc.settlement_status = "Settled"
         elif doc.settled_brokerage > 0 or doc.settled_amount > 0:
             doc.settlement_status = "Partially Settled"
@@ -2161,6 +2203,514 @@ def refresh_dollar_rate():
     if not res:
         return get_dollar_rate()
     return res
+
+
+# ==============================================================================
+# PAYMENT & RECEIPT ENTRIES, MULTI-ENTRY TRACKING & REGISTERS
+# ==============================================================================
+
+@frappe.whitelist(methods=["GET", "POST"], allow_guest=True)
+def get_payment_entry_bootstrap():
+    """
+    Returns bootstrap metadata for Payment and Receipt entry forms:
+    - Default company
+    - Today's date
+    - Payment modes list
+    - USD exchange rate
+    """
+    comp = frappe.defaults.get_user_default("company")
+    if not comp and frappe.db.exists("DocType", "Company"):
+        comps = frappe.get_all("Company", pluck="name")
+        comp = comps[0] if comps else "Default Company"
+
+    payment_modes = ["Bank Transfer", "Cheque", "Cash", "RTGS / NEFT", "UPI", "Demand Draft"]
+
+    return {
+        "company": comp or "Default Company",
+        "posting_date": nowdate(),
+        "payment_modes": payment_modes,
+    }
+
+
+@frappe.whitelist(methods=["GET", "POST"], allow_guest=True)
+def get_vouchers_for_settlement(broker=None, voucher_type=None, search=None, pending_only=False, limit=100):
+    """
+    Returns vouchers matching broker and filters, with calculated total_amount,
+    paid_amount, balance_amount, settlement_status, and multi-entries count.
+    Supports both single broker queries and global desk searches.
+    """
+    results = []
+    types_to_fetch = [voucher_type] if voucher_type else ["Broker Purchase Entry", "Broker Sales Entry"]
+
+    for v_type in types_to_fetch:
+        if not frappe.db.exists("DocType", v_type):
+            continue
+        filters = {"docstatus": 1}
+        if broker:
+            filters["broker"] = broker
+
+        fields = [
+            "name", "posting_date", "broker", "broker_name", "item", "item_name",
+            "quantity", "bags", "rate", "trade_amount", "grand_total",
+            "brokerage_amount", "status", "docstatus"
+        ]
+        if frappe.db.has_column(v_type, "settlement_status"):
+            fields.extend(["settlement_status", "settled_amount", "outstanding_amount", "settlement_date"])
+
+        records = frappe.get_all(
+            v_type,
+            filters=filters,
+            fields=fields,
+            order_by="posting_date desc, creation desc",
+            limit=int(limit or 100)
+        )
+
+        v_names = [r.name for r in records]
+        pmt_counts = {}
+        if v_names and frappe.db.table_exists("Broker Payment Entry"):
+            res = frappe.db.sql("""
+                SELECT voucher_no, COUNT(*) as cnt, COALESCE(SUM(amount), 0) as paid_sum
+                FROM `tabBroker Payment Entry`
+                WHERE voucher_no IN %(v_names)s AND docstatus = 1
+                GROUP BY voucher_no
+            """, {"v_names": v_names}, as_dict=True)
+            for x in res:
+                pmt_counts[x.voucher_no] = {"count": x.cnt, "paid": flt(x.paid_sum)}
+
+        rcp_counts = {}
+        if v_names and frappe.db.table_exists("Broker Receipt Entry"):
+            res = frappe.db.sql("""
+                SELECT voucher_no, COUNT(*) as cnt, COALESCE(SUM(amount), 0) as paid_sum
+                FROM `tabBroker Receipt Entry`
+                WHERE voucher_no IN %(v_names)s AND docstatus = 1
+                GROUP BY voucher_no
+            """, {"v_names": v_names}, as_dict=True)
+            for x in res:
+                rcp_counts[x.voucher_no] = {"count": x.cnt, "paid": flt(x.paid_sum)}
+
+        for r in records:
+            tot = flt(r.grand_total if flt(r.grand_total) > 0 else r.trade_amount)
+            pmt_info = pmt_counts.get(r.name, {"count": 0, "paid": 0.0})
+            rcp_info = rcp_counts.get(r.name, {"count": 0, "paid": 0.0})
+            entries_count = pmt_info["count"] + rcp_info["count"]
+            calculated_paid = round(pmt_info["paid"] + rcp_info["paid"], 2)
+
+            stored_settled = flt(r.get("settled_amount") or 0)
+            paid = max(calculated_paid, stored_settled)
+            bal = max(0.0, round(tot - paid, 2))
+
+            if bal <= 0 and tot > 0:
+                s_status = "Settled"
+            elif paid > 0:
+                s_status = "Partially Settled"
+            else:
+                s_status = r.get("settlement_status") or "Pending"
+
+            raw_pending_only = pending_only if pending_only is not None else frappe.form_dict.get("pending_only")
+            is_pending_only = raw_pending_only in (1, "1", True, "true")
+            if is_pending_only and s_status == "Settled":
+                continue
+
+            if search:
+                s_lower = search.lower()
+                matches = (
+                    s_lower in (r.name or "").lower() or
+                    s_lower in (r.broker_name or "").lower() or
+                    s_lower in (r.item_name or "").lower()
+                )
+                if not matches:
+                    continue
+
+            results.append({
+                "voucher_type": v_type,
+                "voucher_no": r.name,
+                "name": r.name,
+                "posting_date": str(r.posting_date),
+                "broker": r.broker,
+                "broker_name": r.broker_name or r.broker,
+                "item_name": r.item_name or r.item,
+                "quantity": flt(r.quantity),
+                "bags": flt(r.bags),
+                "rate": flt(r.rate),
+                "trade_amount": flt(r.trade_amount),
+                "grand_total": flt(r.grand_total),
+                "total_amount": tot,
+                "paid_amount": paid,
+                "balance_amount": bal,
+                "brokerage_amount": flt(r.brokerage_amount),
+                "settlement_status": s_status,
+                "entries_count": entries_count,
+            })
+
+    results.sort(key=lambda x: str(x["posting_date"]), reverse=True)
+    return results
+
+
+@frappe.whitelist(methods=["GET", "POST"], allow_guest=True)
+def get_voucher_payment_details(voucher_type=None, voucher_no=None):
+    """
+    Returns full details of a voucher including:
+    - total_amount
+    - paid_amount
+    - balance_amount
+    - settlement_status
+    - complete multi-entries history (all Payment and Receipt entries recorded against this voucher)
+    """
+    voucher_type = voucher_type or frappe.form_dict.get("voucher_type")
+    voucher_no = voucher_no or frappe.form_dict.get("voucher_no")
+    if not voucher_type and voucher_no:
+        if voucher_no.startswith("BPE") or frappe.db.exists("Broker Purchase Entry", voucher_no):
+            voucher_type = "Broker Purchase Entry"
+        elif voucher_no.startswith("BSE") or frappe.db.exists("Broker Sales Entry", voucher_no):
+            voucher_type = "Broker Sales Entry"
+
+    if not voucher_type or not voucher_no or not frappe.db.exists(voucher_type, voucher_no):
+        frappe.throw(_("Voucher {0} ({1}) not found.").format(voucher_no, voucher_type))
+
+    v_doc = frappe.get_doc(voucher_type, voucher_no)
+    tot = flt(v_doc.grand_total if flt(v_doc.grand_total) > 0 else v_doc.trade_amount)
+
+    entries = []
+    entry_fields = [
+        "name as entry_id",
+        "posting_date",
+        "payment_mode",
+        "reference_no",
+        "reference_date",
+        "amount",
+        "total_paid_after",
+        "balance_amount",
+        "remarks",
+        "status",
+        "docstatus",
+        "creation",
+        "owner"
+    ]
+    if frappe.db.table_exists("Broker Payment Entry"):
+        pmt_rows = frappe.get_all(
+            "Broker Payment Entry",
+            filters={"voucher_no": voucher_no},
+            fields=entry_fields,
+            order_by="posting_date asc, creation asc"
+        )
+        for r in pmt_rows:
+            r["entry_type"] = "Payment"
+        entries.extend(pmt_rows)
+
+    if frappe.db.table_exists("Broker Receipt Entry"):
+        rcp_rows = frappe.get_all(
+            "Broker Receipt Entry",
+            filters={"voucher_no": voucher_no},
+            fields=entry_fields,
+            order_by="posting_date asc, creation asc"
+        )
+        for r in rcp_rows:
+            r["entry_type"] = "Receipt"
+        entries.extend(rcp_rows)
+
+    entries.sort(key=lambda x: (str(x.get("posting_date") or ""), str(x.get("creation") or "")))
+
+    running_paid = 0.0
+    for e in entries:
+        if e.get("docstatus") == 1:
+            running_paid += flt(e.get("amount") or 0)
+        e["running_paid"] = round(running_paid, 2)
+        e["running_balance"] = max(0.0, round(tot - running_paid, 2))
+        e["posting_date"] = str(e.get("posting_date") or "")
+        e["reference_date"] = str(e.get("reference_date") or "")
+
+    paid_sum = running_paid
+    if paid_sum == 0 and hasattr(v_doc, "settled_amount") and flt(v_doc.settled_amount) > 0:
+        paid_sum = flt(v_doc.settled_amount)
+
+    balance = max(0.0, round(tot - paid_sum, 2))
+    if balance <= 0 and tot > 0:
+        s_status = "Settled"
+    elif paid_sum > 0:
+        s_status = "Partially Settled"
+    else:
+        s_status = getattr(v_doc, "settlement_status", "Pending") or "Pending"
+
+    progress_pct = round((paid_sum / tot) * 100.0, 2) if tot > 0 else 0.0
+    financials = {
+        "total_amount": tot,
+        "paid_amount": paid_sum,
+        "balance_amount": balance,
+        "settlement_status": s_status,
+        "progress_percent": progress_pct,
+    }
+
+    return {
+        "voucher": {
+            "name": v_doc.name,
+            "voucher_type": voucher_type,
+            "posting_date": str(v_doc.posting_date),
+            "broker": v_doc.broker,
+            "broker_name": v_doc.broker_name or v_doc.broker,
+            "item": getattr(v_doc, "item", None),
+            "item_name": getattr(v_doc, "item_name", None),
+            "quantity": flt(getattr(v_doc, "quantity", 0)),
+            "bags": flt(getattr(v_doc, "bags", 0)),
+            "rate": flt(getattr(v_doc, "rate", 0)),
+            "trade_amount": flt(getattr(v_doc, "trade_amount", 0)),
+            "grand_total": flt(getattr(v_doc, "grand_total", 0)),
+            "brokerage_amount": flt(getattr(v_doc, "brokerage_amount", 0)),
+            "status": v_doc.status,
+            "remarks": getattr(v_doc, "remarks", None),
+        },
+        "total_amount": tot,
+        "paid_amount": paid_sum,
+        "balance_amount": balance,
+        "settlement_status": s_status,
+        "progress_percent": progress_pct,
+        "financials": financials,
+        "entries": entries,
+    }
+
+
+@frappe.whitelist(methods=["POST"], allow_guest=True)
+def save_payment_entry(data=None):
+    """
+    Saves and submits a new Broker Payment Entry.
+    Automatically recalculates voucher settled_amount and outstanding_amount.
+    """
+    if isinstance(data, str):
+        payload = json.loads(data)
+    else:
+        payload = data or frappe.form_dict
+
+    doc = frappe.new_doc("Broker Payment Entry")
+    doc.posting_date = payload.get("posting_date") or nowdate()
+    comp = payload.get("company") or frappe.defaults.get_user_default("company")
+    if not comp and frappe.db.exists("DocType", "Company"):
+        comps = frappe.get_all("Company", pluck="name")
+        comp = comps[0] if comps else None
+    doc.company = comp or "Default Company"
+
+    doc.broker = payload.get("broker")
+    doc.broker_name = payload.get("broker_name") or frappe.db.get_value("Brokers", doc.broker, "broker_name") or doc.broker
+    doc.party_type = payload.get("party_type") or "Broker"
+    doc.voucher_type = payload.get("voucher_type") or "Broker Purchase Entry"
+    doc.voucher_no = payload.get("voucher_no")
+    pm = payload.get("payment_mode") or "Bank Transfer"
+    if pm in ("RTGS/NEFT", "RTGS-NEFT", "RTGS"):
+        pm = "RTGS / NEFT"
+    doc.payment_mode = pm
+    doc.reference_no = payload.get("reference_no")
+    doc.reference_date = payload.get("reference_date") or None
+    doc.amount = flt(payload.get("amount"))
+    doc.remarks = payload.get("remarks")
+
+    doc.flags.ignore_permissions = True
+    doc.insert()
+    if payload.get("submit", True):
+        doc.submit()
+
+    frappe.db.commit()
+    return doc.as_dict()
+
+
+@frappe.whitelist(methods=["POST"], allow_guest=True)
+def save_receipt_entry(data=None):
+    """
+    Saves and submits a new Broker Receipt Entry.
+    Automatically recalculates voucher settled_amount and outstanding_amount.
+    """
+    if isinstance(data, str):
+        payload = json.loads(data)
+    else:
+        payload = data or frappe.form_dict
+
+    doc = frappe.new_doc("Broker Receipt Entry")
+    doc.posting_date = payload.get("posting_date") or nowdate()
+    comp = payload.get("company") or frappe.defaults.get_user_default("company")
+    if not comp and frappe.db.exists("DocType", "Company"):
+        comps = frappe.get_all("Company", pluck="name")
+        comp = comps[0] if comps else None
+    doc.company = comp or "Default Company"
+
+    doc.broker = payload.get("broker")
+    doc.broker_name = payload.get("broker_name") or frappe.db.get_value("Brokers", doc.broker, "broker_name") or doc.broker
+    doc.party_type = payload.get("party_type") or "Broker"
+    doc.voucher_type = payload.get("voucher_type") or "Broker Sales Entry"
+    doc.voucher_no = payload.get("voucher_no")
+    pm = payload.get("payment_mode") or "Bank Transfer"
+    if pm in ("RTGS/NEFT", "RTGS-NEFT", "RTGS"):
+        pm = "RTGS / NEFT"
+    doc.payment_mode = pm
+    doc.reference_no = payload.get("reference_no")
+    doc.reference_date = payload.get("reference_date") or None
+    doc.amount = flt(payload.get("amount"))
+    doc.remarks = payload.get("remarks")
+
+    doc.flags.ignore_permissions = True
+    doc.insert()
+    if payload.get("submit", True):
+        doc.submit()
+
+    frappe.db.commit()
+    return doc.as_dict()
+
+
+@frappe.whitelist(methods=["GET", "POST"], allow_guest=True)
+def get_payment_register(from_date=None, to_date=None, broker=None, voucher_no=None, payment_mode=None, status=None, query=None, limit=200):
+    """
+    Returns Payment Register with:
+    - payment records
+    - voucher tracking: total_amount, previously_paid, amount_paid, balance_amount
+    - KPI statistics
+    """
+    filters = {}
+    if from_date and to_date:
+        filters["posting_date"] = ["between", [from_date, to_date]]
+    elif from_date:
+        filters["posting_date"] = [">=", from_date]
+    elif to_date:
+        filters["posting_date"] = ["<=", to_date]
+
+    if broker:
+        filters["broker"] = broker
+    if voucher_no:
+        filters["voucher_no"] = voucher_no
+    if payment_mode and payment_mode != "All":
+        filters["payment_mode"] = payment_mode
+    if status and status != "All":
+        filters["status"] = status
+
+    fields = [
+        "name", "posting_date", "company", "status", "docstatus",
+        "broker", "broker_name", "party_type",
+        "voucher_type", "voucher_no", "voucher_total_amount",
+        "previously_paid_amount", "current_balance_amount",
+        "amount", "payment_mode", "reference_no", "reference_date",
+        "total_paid_after", "balance_amount", "remarks", "creation"
+    ]
+
+    records = frappe.get_all(
+        "Broker Payment Entry",
+        filters=filters,
+        fields=fields,
+        order_by="posting_date desc, creation desc",
+        limit=int(limit or 200)
+    )
+
+    if query:
+        q_lower = query.lower()
+        records = [
+            r for r in records
+            if q_lower in (r.name or "").lower() or
+               q_lower in (r.broker_name or "").lower() or
+               q_lower in (r.voucher_no or "").lower() or
+               q_lower in (r.reference_no or "").lower() or
+               q_lower in (r.payment_mode or "").lower()
+        ]
+
+    total_amount = sum(flt(r.amount) for r in records if r.docstatus == 1)
+    unique_brokers = set(r.broker for r in records if r.broker)
+    mode_counts = {}
+    for r in records:
+        m = r.payment_mode or "Other"
+        if m not in mode_counts:
+            mode_counts[m] = {"count": 0, "amount": 0.0}
+        mode_counts[m]["count"] += 1
+        if r.docstatus == 1:
+            mode_counts[m]["amount"] += flt(r.amount)
+
+    for m in mode_counts:
+        mode_counts[m]["amount"] = round(mode_counts[m]["amount"], 2)
+
+    return {
+        "records": records,
+        "summary": {
+            "total_payments_amount": round(total_amount, 2),
+            "total_entries": len(records),
+            "submitted_entries": sum(1 for r in records if r.docstatus == 1),
+            "unique_brokers_count": len(unique_brokers),
+            "average_payment": round(total_amount / max(1, sum(1 for r in records if r.docstatus == 1)), 2),
+            "mode_breakdown": mode_counts,
+        }
+    }
+
+
+@frappe.whitelist(methods=["GET", "POST"], allow_guest=True)
+def get_receipt_register(from_date=None, to_date=None, broker=None, voucher_no=None, payment_mode=None, status=None, query=None, limit=200):
+    """
+    Returns Receipt Register with:
+    - receipt records
+    - voucher tracking: total_amount, previously_paid, amount_received, balance_amount
+    - KPI statistics
+    """
+    filters = {}
+    if from_date and to_date:
+        filters["posting_date"] = ["between", [from_date, to_date]]
+    elif from_date:
+        filters["posting_date"] = [">=", from_date]
+    elif to_date:
+        filters["posting_date"] = ["<=", to_date]
+
+    if broker:
+        filters["broker"] = broker
+    if voucher_no:
+        filters["voucher_no"] = voucher_no
+    if payment_mode and payment_mode != "All":
+        filters["payment_mode"] = payment_mode
+    if status and status != "All":
+        filters["status"] = status
+
+    fields = [
+        "name", "posting_date", "company", "status", "docstatus",
+        "broker", "broker_name", "party_type",
+        "voucher_type", "voucher_no", "voucher_total_amount",
+        "previously_paid_amount", "current_balance_amount",
+        "amount", "payment_mode", "reference_no", "reference_date",
+        "total_paid_after", "balance_amount", "remarks", "creation"
+    ]
+
+    records = frappe.get_all(
+        "Broker Receipt Entry",
+        filters=filters,
+        fields=fields,
+        order_by="posting_date desc, creation desc",
+        limit=int(limit or 200)
+    )
+
+    if query:
+        q_lower = query.lower()
+        records = [
+            r for r in records
+            if q_lower in (r.name or "").lower() or
+               q_lower in (r.broker_name or "").lower() or
+               q_lower in (r.voucher_no or "").lower() or
+               q_lower in (r.reference_no or "").lower() or
+               q_lower in (r.payment_mode or "").lower()
+        ]
+
+    total_amount = sum(flt(r.amount) for r in records if r.docstatus == 1)
+    unique_brokers = set(r.broker for r in records if r.broker)
+    mode_counts = {}
+    for r in records:
+        m = r.payment_mode or "Other"
+        if m not in mode_counts:
+            mode_counts[m] = {"count": 0, "amount": 0.0}
+        mode_counts[m]["count"] += 1
+        if r.docstatus == 1:
+            mode_counts[m]["amount"] += flt(r.amount)
+
+    for m in mode_counts:
+        mode_counts[m]["amount"] = round(mode_counts[m]["amount"], 2)
+
+    return {
+        "records": records,
+        "summary": {
+            "total_receipts_amount": round(total_amount, 2),
+            "total_entries": len(records),
+            "submitted_entries": sum(1 for r in records if r.docstatus == 1),
+            "unique_brokers_count": len(unique_brokers),
+            "average_receipt": round(total_amount / max(1, sum(1 for r in records if r.docstatus == 1)), 2),
+            "mode_breakdown": mode_counts,
+        }
+    }
+
 
 
 

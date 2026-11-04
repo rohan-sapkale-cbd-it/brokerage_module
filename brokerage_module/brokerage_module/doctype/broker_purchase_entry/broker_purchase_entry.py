@@ -194,8 +194,41 @@ class BrokerPurchaseEntry(Document):
                     "remarks": getattr(self, "remarks", None)
                 })
 
+        # Settlement & Outstanding tracking (based on grand_total or trade_amount)
+        base_trade_total = flt(self.grand_total if self.grand_total > 0 else self.trade_amount)
+        settled_amt = flt(getattr(self, "settled_amount", 0) or 0)
+        self.outstanding_amount = max(0.0, round(base_trade_total - settled_amt, 2))
+        settled_brk = flt(getattr(self, "settled_brokerage", 0) or 0)
+        self.outstanding_brokerage = max(0.0, round(self.brokerage_amount - settled_brk, 2))
+
+        if self.outstanding_amount <= 0 and (settled_amt >= base_trade_total and base_trade_total > 0):
+            self.settlement_status = "Settled"
+        elif settled_amt > 0:
+            self.settlement_status = "Partially Settled"
+        else:
+            self.settlement_status = getattr(self, "settlement_status", None) or "Pending"
+
     def on_submit(self):
-        self.status = "Submitted"
+        self.db_set("status", "Submitted")
+
+    def before_cancel(self):
+        # Prevent cancellation if active submitted payments exist
+        if frappe.db.table_exists("Broker Payment Entry"):
+            active_pmt = frappe.db.get_value("Broker Payment Entry", {"voucher_no": self.name, "docstatus": 1}, "name")
+            if active_pmt:
+                frappe.throw(
+                    _("Cannot cancel {0} because active Payment Entry {1} exists. Please cancel the payment entry first.").format(
+                        self.name, active_pmt
+                    )
+                )
+        if frappe.db.table_exists("Broker Receipt Entry"):
+            active_rcp = frappe.db.get_value("Broker Receipt Entry", {"voucher_no": self.name, "docstatus": 1}, "name")
+            if active_rcp:
+                frappe.throw(
+                    _("Cannot cancel {0} because active Receipt Entry {1} exists. Please cancel the receipt entry first.").format(
+                        self.name, active_rcp
+                    )
+                )
 
     def on_cancel(self):
-        self.status = "Cancelled"
+        self.db_set("status", "Cancelled")

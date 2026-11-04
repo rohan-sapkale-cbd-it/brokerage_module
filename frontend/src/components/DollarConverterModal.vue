@@ -816,3 +816,4 @@ body.dark-mode .btn-sync-rate {
   color: var(--muted);
 }
 </style>
+

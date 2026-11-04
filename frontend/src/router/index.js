@@ -2,6 +2,8 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import DashboardView from '../views/DashboardView.vue'
 import PurchaseEntryView from '../views/PurchaseEntryView.vue'
 import SalesEntryView from '../views/SalesEntryView.vue'
+import PaymentEntryView from '../views/PaymentEntryView.vue'
+import ReceiptEntryView from '../views/ReceiptEntryView.vue'
 import BrokersView from '../views/BrokersView.vue'
 import RateConfigsView from '../views/RateConfigsView.vue'
 import RegistersView from '../views/RegistersView.vue'
@@ -27,6 +29,18 @@ const routes = [
     meta: { title: 'Sell Entry — Brokerage Desk' },
   },
   {
+    path: '/payment',
+    name: 'PaymentEntry',
+    component: PaymentEntryView,
+    meta: { title: 'Payment Entry — Brokerage Desk' },
+  },
+  {
+    path: '/receipt',
+    name: 'ReceiptEntry',
+    component: ReceiptEntryView,
+    meta: { title: 'Receipt Entry — Brokerage Desk' },
+  },
+  {
     path: '/items',
     name: 'Items',
     component: ItemsView,
@@ -49,6 +63,20 @@ const routes = [
     name: 'Registers',
     component: RegistersView,
     meta: { title: 'Registers — Brokerage Desk' },
+  },
+  {
+    path: '/payment-register',
+    name: 'PaymentRegister',
+    component: RegistersView,
+    props: { type: 'Payment' },
+    meta: { title: 'Payment Register — Brokerage Desk' },
+  },
+  {
+    path: '/receipt-register',
+    name: 'ReceiptRegister',
+    component: RegistersView,
+    props: { type: 'Receipt' },
+    meta: { title: 'Receipt Register — Brokerage Desk' },
   },
   {
     path: '/sales-outstanding',

@@ -182,6 +182,37 @@ export function useFrappeApi() {
     return await call('brokerage_module.brokerage_module.api.settle_sales_entry', payload, 'POST')
   }
 
+  const getPaymentEntryBootstrap = async () => {
+    return await call('brokerage_module.brokerage_module.api.get_payment_entry_bootstrap', {}, 'GET')
+  }
+
+  const getVouchersForSettlement = async (params = {}) => {
+    return await call('brokerage_module.brokerage_module.api.get_vouchers_for_settlement', params, 'GET')
+  }
+
+  const getVoucherPaymentDetails = async (voucherType, voucherNo) => {
+    return await call('brokerage_module.brokerage_module.api.get_voucher_payment_details', {
+      voucher_type: voucherType,
+      voucher_no: voucherNo
+    }, 'GET')
+  }
+
+  const savePaymentEntry = async (data = {}) => {
+    return await call('brokerage_module.brokerage_module.api.save_payment_entry', { data }, 'POST')
+  }
+
+  const saveReceiptEntry = async (data = {}) => {
+    return await call('brokerage_module.brokerage_module.api.save_receipt_entry', { data }, 'POST')
+  }
+
+  const getPaymentRegister = async (filters = {}) => {
+    return await call('brokerage_module.brokerage_module.api.get_payment_register', filters, 'GET')
+  }
+
+  const getReceiptRegister = async (filters = {}) => {
+    return await call('brokerage_module.brokerage_module.api.get_receipt_register', filters, 'GET')
+  }
+
   return {
     bootState,
     boot,
@@ -204,6 +235,13 @@ export function useFrappeApi() {
     saveStockGroup,
     getItems,
     saveItem,
+    getPaymentEntryBootstrap,
+    getVouchersForSettlement,
+    getVoucherPaymentDetails,
+    savePaymentEntry,
+    saveReceiptEntry,
+    getPaymentRegister,
+    getReceiptRegister,
   }
 }
 

@@ -1,0 +1,263 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "BRCP-.YYYY.-.#####",
+ "creation": "2026-11-03 08:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "posting_date",
+  "company",
+  "status",
+  "column_break_meta",
+  "broker",
+  "broker_name",
+  "party_type",
+  "section_voucher",
+  "voucher_type",
+  "voucher_no",
+  "column_break_voucher",
+  "voucher_total_amount",
+  "previously_paid_amount",
+  "current_balance_amount",
+  "section_receipt",
+  "amount",
+  "payment_mode",
+  "column_break_rec",
+  "reference_no",
+  "reference_date",
+  "section_balance",
+  "total_paid_after",
+  "balance_amount",
+  "section_remarks",
+  "remarks",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "default": "Today",
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "default": "Draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Status",
+   "options": "Draft\nSubmitted\nCancelled",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_meta",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "broker",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Broker",
+   "options": "Brokers",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "broker.broker_name",
+   "fieldname": "broker_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Broker Name",
+   "read_only": 1
+  },
+  {
+   "default": "Broker",
+   "fieldname": "party_type",
+   "fieldtype": "Select",
+   "label": "Party Type",
+   "options": "Broker\nCustomer\nOther"
+  },
+  {
+   "fieldname": "section_voucher",
+   "fieldtype": "Section Break",
+   "label": "Voucher Reference"
+  },
+  {
+   "default": "Broker Sales Entry",
+   "fieldname": "voucher_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Voucher Type",
+   "options": "Broker Sales Entry\nBroker Purchase Entry",
+   "reqd": 1
+  },
+  {
+   "fieldname": "voucher_no",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Voucher No",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_voucher",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "voucher_total_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Voucher Total Amount (₹)",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "previously_paid_amount",
+   "fieldtype": "Currency",
+   "label": "Previously Received Amount (₹)",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "current_balance_amount",
+   "fieldtype": "Currency",
+   "label": "Balance Before Entry (₹)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_receipt",
+   "fieldtype": "Section Break",
+   "label": "Receipt Details"
+  },
+  {
+   "default": "0",
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Received Amount (₹)",
+   "reqd": 1
+  },
+  {
+   "default": "Bank Transfer",
+   "fieldname": "payment_mode",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Payment Mode",
+   "options": "Bank Transfer\nCheque\nCash\nRTGS / NEFT\nUPI\nDemand Draft",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_rec",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "reference_no",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Cheque / UTR / Reference No"
+  },
+  {
+   "fieldname": "reference_date",
+   "fieldtype": "Date",
+   "label": "Cheque / Reference Date"
+  },
+  {
+   "fieldname": "section_balance",
+   "fieldtype": "Section Break",
+   "label": "Balance Summary After Receipt"
+  },
+  {
+   "default": "0",
+   "fieldname": "total_paid_after",
+   "fieldtype": "Currency",
+   "label": "Total Received After This Entry (₹)",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "balance_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Remaining Balance Amount (₹)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_remarks",
+   "fieldtype": "Section Break",
+   "label": "Remarks & Notes"
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Broker Receipt Entry",
+   "print_hide": 1,
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-11-03 08:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Brokerage Module",
+ "name": "Broker Receipt Entry",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts User",
+   "select": 1,
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "search_fields": "broker,broker_name,voucher_no,reference_no",
+ "sort_field": "posting_date",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "broker_name"
+}

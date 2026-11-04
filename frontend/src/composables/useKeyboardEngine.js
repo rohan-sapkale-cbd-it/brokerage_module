@@ -2,6 +2,8 @@ import { ref } from 'vue'
 import { router } from '../router'
 
 export const VOUCHER_TYPE_MAP = {
+  F6: { name: 'Receipt Entry', title: 'Broker Receipt Entry', route: '/receipt' },
+  F7: { name: 'Payment Entry', title: 'Broker Payment Entry', route: '/payment' },
   F8: { name: 'Sell Entry', title: 'Broker Sales Entry', route: '/sell' },
   F9: { name: 'Purchase Entry', title: 'Broker Purchase Entry', route: '/purchase' },
 }
@@ -72,6 +74,14 @@ export function handleFunctionKey(fk) {
   }
   if (fk === 'F2') {
     globalUiState.isDateModalOpen.value = true
+    return
+  }
+  if (fk === 'F6') {
+    if (router) router.push('/receipt')
+    return
+  }
+  if (fk === 'F7') {
+    if (router) router.push('/payment')
     return
   }
   if (fk === 'F8') {
@@ -210,6 +220,11 @@ function initGlobalKeyboardListener() {
       if (key === 'S') {
         e.preventDefault()
         router.push('/sell')
+        return
+      }
+      if (key === 'M') {
+        e.preventDefault()
+        router.push('/registers?type=Payment')
         return
       }
       if (key === 'O') {

@@ -39,6 +39,13 @@
   "brokerage_amount",
   "rate_source",
   "section_settlement",
+  "settlement_status",
+  "settled_amount",
+  "outstanding_amount",
+  "column_break_settlement",
+  "settled_brokerage",
+  "outstanding_brokerage",
+  "settlement_date",
   "remarks",
   "amended_from"
  ],
@@ -269,7 +276,57 @@
   {
    "fieldname": "section_settlement",
    "fieldtype": "Section Break",
-   "label": "Notes & Remarks"
+   "label": "Settlement & Outstanding"
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "Pending",
+   "fieldname": "settlement_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Settlement Status",
+   "options": "Pending\nPartially Settled\nSettled"
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "0",
+   "fieldname": "settled_amount",
+   "fieldtype": "Currency",
+   "label": "Settled Amount"
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "0",
+   "fieldname": "outstanding_amount",
+   "fieldtype": "Currency",
+   "label": "Outstanding Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_settlement",
+   "fieldtype": "Column Break"
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "0",
+   "fieldname": "settled_brokerage",
+   "fieldtype": "Currency",
+   "label": "Settled Brokerage"
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "0",
+   "fieldname": "outstanding_brokerage",
+   "fieldtype": "Currency",
+   "label": "Outstanding Brokerage",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "settlement_date",
+   "fieldtype": "Date",
+   "label": "Settlement Date"
   },
   {
    "fieldname": "remarks",
