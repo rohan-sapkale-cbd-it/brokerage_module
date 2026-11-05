@@ -20,6 +20,18 @@
       @close="globalUiState.isRateModalOpen.value = false"
       @saved="onRateSaved"
     />
+    <ItemModal
+      :show="globalUiState.isItemModalOpen.value"
+      :item-data="globalUiState.itemModalData.value"
+      @close="closeGlobalItemModal"
+      @saved="onItemSaved"
+    />
+    <StockGroupModal
+      :show="globalUiState.isStockGroupModalOpen.value"
+      :group-data="globalUiState.stockGroupModalData.value"
+      @close="closeGlobalStockGroupModal"
+      @saved="onStockGroupSaved"
+    />
     <DollarConverterModal
       :show="isConverterOpen || globalUiState.isDollarModalOpen.value"
       @close="onDollarModalClose"
@@ -38,11 +50,18 @@ import HelpModal from './components/common/HelpModal.vue'
 import Toast from './components/common/Toast.vue'
 import BrokerModal from './components/BrokerModal.vue'
 import RateConfigModal from './components/RateConfigModal.vue'
+import ItemModal from './components/ItemModal.vue'
+import StockGroupModal from './components/StockGroupModal.vue'
 import DollarConverterModal from './components/DollarConverterModal.vue'
 import { useFrappeApi } from './composables/useFrappeApi'
 import { useTheme } from './composables/useTheme'
 import { useDollarRate, isConverterOpen, closeDollarConverter } from './composables/useDollarRate'
-import { globalUiState, showToast } from './composables/useKeyboardEngine'
+import {
+  globalUiState,
+  showToast,
+  closeGlobalItemModal,
+  closeGlobalStockGroupModal
+} from './composables/useKeyboardEngine'
 
 const { boot } = useFrappeApi()
 const { initTheme } = useTheme()
@@ -63,6 +82,18 @@ const onRateSaved = () => {
   globalUiState.isRateModalOpen.value = false
   showToast('Rate configuration saved successfully!')
   window.dispatchEvent(new CustomEvent('rate-config-updated'))
+}
+
+const onItemSaved = () => {
+  closeGlobalItemModal()
+  showToast('Commodity / Item master saved successfully!')
+  window.dispatchEvent(new CustomEvent('item-master-updated'))
+}
+
+const onStockGroupSaved = () => {
+  closeGlobalStockGroupModal()
+  showToast('Stock group saved successfully!')
+  window.dispatchEvent(new CustomEvent('stock-group-updated'))
 }
 
 onMounted(async () => {

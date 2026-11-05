@@ -3,7 +3,7 @@
     <div
       class="modal-dialog"
       :class="{ 'modal-fullscreen': isFullscreen }"
-      :style="isFullscreen ? '' : 'max-width: 1100px; width: 95%; max-height: 92vh;'"
+      :style="isFullscreen ? '' : 'max-width: 1420px; width: 96vw; max-height: 94vh;'"
     >
       <!-- Fullscreen Header -->
       <div class="modal-header">
@@ -237,11 +237,11 @@
               <thead>
                 <tr>
                   <th style="width: 36px; text-align: center;">#</th>
-                  <th style="min-width: 380px;">Stock Group *</th>
-                  <th style="width: 170px;">Calculation Method</th>
-                  <th style="width: 150px;">Per Bag (₹)</th>
-                  <th style="width: 150px;">Per Quintal (₹)</th>
-                  <th style="width: 150px;">Percentage (%)</th>
+                  <th style="min-width: 280px;">Stock Group *</th>
+                  <th style="width: 155px;">Calculation Method</th>
+                  <th style="width: 125px;">Per Bag (₹)</th>
+                  <th style="width: 125px;">Per Quintal (₹)</th>
+                  <th style="width: 125px;">Percentage (%)</th>
                   <th>Remarks</th>
                   <th style="width: 44px; text-align: center;"></th>
                 </tr>
@@ -414,11 +414,11 @@
               <thead>
                 <tr>
                   <th style="width: 36px; text-align: center;">#</th>
-                  <th style="min-width: 380px;">Stock Group *</th>
-                  <th style="width: 170px;">Calculation Method</th>
-                  <th style="width: 150px;">Per Bag (₹)</th>
-                  <th style="width: 150px;">Per Quintal (₹)</th>
-                  <th style="width: 150px;">Percentage (%)</th>
+                  <th style="min-width: 280px;">Stock Group *</th>
+                  <th style="width: 155px;">Calculation Method</th>
+                  <th style="width: 125px;">Per Bag (₹)</th>
+                  <th style="width: 125px;">Per Quintal (₹)</th>
+                  <th style="width: 125px;">Percentage (%)</th>
                   <th>Remarks</th>
                   <th style="width: 44px; text-align: center;"></th>
                 </tr>

@@ -17,13 +17,13 @@
       </div>
 
       <div class="modal-body">
-        <div class="notice-banner notice-info" style="margin-bottom: 20px;">
+        <div class="notice-banner notice-info" style="margin-bottom: 16px;">
           <span>💡 Select the <strong>Stock Group</strong> (e.g., <strong>Sugar</strong>). When this item is traded in Purchase or Sell entries, the broker's brokerage rate configured for that Stock Group will automatically apply!</span>
         </div>
 
         <form @submit.prevent="submitSave">
-          <!-- Item Code & Name -->
-          <div class="modal-grid-2col">
+          <!-- Row 1: Code, Name, Belonging Stock Group (3 Columns) -->
+          <div class="modal-grid-3col">
             <div class="form-group">
               <label style="font-weight: 700; color: #1e293b;">Item Code / Identifier *</label>
               <input
@@ -50,50 +50,45 @@
                 @keydown.enter.prevent="focusField('stockGroup')"
               />
             </div>
-          </div>
 
-          <!-- Stock Group Selection (with inline quick Add Group) -->
-          <div style="background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 8px; padding: 14px 18px; margin-bottom: 18px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-              <label style="font-weight: 800; color: #1e40af; margin-bottom: 0;">
-                🏷️ Belonging Stock Group *
-              </label>
-              <button
-                type="button"
-                class="btn btn-sm"
-                style="background: #2563eb; color: #fff; font-size: 11px; padding: 4px 10px; font-weight: 700;"
-                @click="openAddStockGroup"
-              >
-                + New Stock Group
-              </button>
-            </div>
+            <div class="form-group" style="background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 8px; padding: 8px 12px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <label style="font-weight: 800; color: #1e40af; margin-bottom: 0; font-size: 12px;">
+                  🏷️ Stock Group *
+                </label>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  style="background: #2563eb; color: #fff; font-size: 10px; padding: 2px 7px; font-weight: 700;"
+                  @click="openAddStockGroup"
+                  title="Create new Stock Group"
+                >
+                  + New
+                </button>
+              </div>
 
-            <div style="display: flex; gap: 10px; align-items: center;">
               <select
                 ref="stockGroupRef"
                 v-model="form.stock_group"
-                style="font-size: 14px; font-weight: 700; color: #1e40af; background: #fff;"
+                style="font-size: 13px; font-weight: 700; color: #1e40af; background: #fff;"
                 @change="onStockGroupChange"
                 @keydown.enter.prevent="focusField('uom')"
               >
                 <option v-for="g in stockGroups" :key="g.name" :value="g.name">
-                  {{ g.stock_group_name || g.name }} (Default GST: {{ g.default_gst_rate || 5.0 }}%)
+                  {{ g.stock_group_name || g.name }} (GST {{ g.default_gst_rate || 5.0 }}%)
                 </option>
               </select>
             </div>
-            <div style="font-size: 12px; color: #3b82f6; margin-top: 6px;">
-              Brokerage method &amp; rate will inherit automatically from Broker Master for <strong>{{ form.stock_group || 'Selected Group' }}</strong>.
-            </div>
           </div>
 
-          <!-- UOM, HSN Code, GST Rate & Standard Rate -->
-          <div class="modal-grid-2col">
+          <!-- Row 2: Stock UOM, HSN Code, GST Rate & Standard Rate (4 Columns) -->
+          <div class="modal-grid-4col">
             <div class="form-group">
               <label style="font-weight: 700; color: #1e293b;">Stock UOM *</label>
               <select
                 ref="uomRef"
                 v-model="form.stock_uom"
-                style="font-size: 13.5px;"
+                style="font-size: 13px;"
                 @keydown.enter.prevent="focusField('hsn')"
               >
                 <option value="Quintal">Quintal (Qtl)</option>
@@ -112,17 +107,12 @@
                 ref="hsnRef"
                 v-model="form.hsn_code"
                 type="text"
-                placeholder="e.g. 1701, 0802"
-                style="font-size: 13.5px; font-weight: 600; font-family: var(--font-mono);"
+                placeholder="e.g. 1701"
+                style="font-size: 13px; font-weight: 600; font-family: var(--font-mono);"
                 @keydown.enter.prevent="focusField('gst')"
               />
-              <div style="font-size: 11px; color: #64748b; margin-top: 3px;">
-                GST HSN code (e.g. 1701 for Sugar/Jaggery, 0802 for Almonds)
-              </div>
             </div>
-          </div>
 
-          <div class="modal-grid-2col">
             <div class="form-group">
               <label style="font-weight: 700; color: #1e293b;">GST Rate (%) *</label>
               <div style="position: relative; display: flex; align-items: center;">
@@ -135,13 +125,10 @@
                   max="100"
                   required
                   placeholder="5.0"
-                  style="padding-right: 26px; font-weight: 700; color: #0f172a;"
+                  style="padding-right: 24px; font-weight: 700; color: #0f172a;"
                   @keydown.enter.prevent="focusField('stdRate')"
                 />
-                <span style="position: absolute; right: 10px; font-size: 13px; color: #64748b; font-weight: 700;">%</span>
-              </div>
-              <div style="font-size: 11px; color: #64748b; margin-top: 3px;">
-                CGST: <strong>{{ ((form.gst_rate || 0) / 2).toFixed(2) }}%</strong> | SGST: <strong>{{ ((form.gst_rate || 0) / 2).toFixed(2) }}%</strong>
+                <span style="position: absolute; right: 8px; font-size: 12px; color: #64748b; font-weight: 700;">%</span>
               </div>
             </div>
 
@@ -164,16 +151,16 @@
           </div>
 
           <!-- Description -->
-          <div class="form-group" style="margin-bottom: 22px;">
+          <div class="form-group" style="margin-bottom: 18px;">
             <label style="font-weight: 700; color: #1e293b;">Description / Trade Notes</label>
-            <textarea
+            <input
               ref="descRef"
               v-model="form.description"
-              rows="2"
+              type="text"
               placeholder="e.g. Standard Sugar 50KG packaging (2.0 Bags = 1.0 Quintal)"
               style="font-size: 13px;"
-              @keydown.ctrl.enter="submitSave"
-            ></textarea>
+              @keydown.enter.prevent="submitSave"
+            />
           </div>
 
           <div class="modal-footer-actions">
@@ -351,8 +338,8 @@ const submitSave = async () => {
 
 <style scoped>
 .item-modal-dialog {
-  max-width: 680px;
-  width: 95%;
+  max-width: 1040px;
+  width: 95vw;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
@@ -383,6 +370,22 @@ const submitSave = async () => {
   margin-bottom: 16px;
 }
 
+.modal-grid-3col {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+  align-items: flex-end;
+}
+
+.modal-grid-4col {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+  align-items: flex-end;
+}
+
 .modal-footer-actions {
   display: flex;
   justify-content: space-between;
@@ -407,7 +410,9 @@ const submitSave = async () => {
     padding: 10px 14px !important;
   }
 
-  .modal-grid-2col {
+  .modal-grid-2col,
+  .modal-grid-3col,
+  .modal-grid-4col {
     grid-template-columns: 1fr !important;
     gap: 12px !important;
   }

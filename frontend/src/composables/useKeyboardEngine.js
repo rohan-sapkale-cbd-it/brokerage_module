@@ -21,6 +21,10 @@ export const globalUiState = {
   isRateModalOpen: ref(false),
   rateModalId: ref(''),
   isDollarModalOpen: ref(false),
+  isItemModalOpen: ref(false),
+  itemModalData: ref(null),
+  isStockGroupModalOpen: ref(false),
+  stockGroupModalData: ref(null),
 }
 
 export function openGlobalDollarModal() {
@@ -36,9 +40,39 @@ export function openGlobalBrokerModal(brokerId = '') {
   globalUiState.isBrokerModalOpen.value = true
 }
 
+export function closeGlobalBrokerModal() {
+  globalUiState.isBrokerModalOpen.value = false
+  globalUiState.brokerModalId.value = ''
+}
+
 export function openGlobalRateModal(configId = '') {
   globalUiState.rateModalId.value = configId
   globalUiState.isRateModalOpen.value = true
+}
+
+export function closeGlobalRateModal() {
+  globalUiState.isRateModalOpen.value = false
+  globalUiState.rateModalId.value = ''
+}
+
+export function openGlobalItemModal(itemData = null) {
+  globalUiState.itemModalData.value = itemData
+  globalUiState.isItemModalOpen.value = true
+}
+
+export function closeGlobalItemModal() {
+  globalUiState.isItemModalOpen.value = false
+  globalUiState.itemModalData.value = null
+}
+
+export function openGlobalStockGroupModal(groupData = null) {
+  globalUiState.stockGroupModalData.value = groupData
+  globalUiState.isStockGroupModalOpen.value = true
+}
+
+export function closeGlobalStockGroupModal() {
+  globalUiState.isStockGroupModalOpen.value = false
+  globalUiState.stockGroupModalData.value = null
 }
 
 let toastTimer = null
@@ -104,7 +138,15 @@ export function handleEscape() {
     closeConfirm(false)
     return
   }
-  // 2. Fullscreen broker / rate modal
+  // 2. Modals (Broker, Rate, Item, Stock Group, Dollar)
+  if (globalUiState.isItemModalOpen.value) {
+    closeGlobalItemModal()
+    return
+  }
+  if (globalUiState.isStockGroupModalOpen.value) {
+    closeGlobalStockGroupModal()
+    return
+  }
   if (globalUiState.isBrokerModalOpen.value) {
     globalUiState.isBrokerModalOpen.value = false
     return
@@ -275,7 +317,13 @@ export function useKeyboardEngine() {
     openConfirm,
     closeConfirm,
     openGlobalBrokerModal,
+    closeGlobalBrokerModal,
     openGlobalRateModal,
+    closeGlobalRateModal,
+    openGlobalItemModal,
+    closeGlobalItemModal,
+    openGlobalStockGroupModal,
+    closeGlobalStockGroupModal,
   }
 }
 

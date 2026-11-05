@@ -22,20 +22,20 @@
         </div>
 
         <form @submit.prevent="submitSave">
-          <div class="form-group" style="margin-bottom: 16px;">
-            <label style="font-weight: 700; color: #1e293b;">Stock Group Name *</label>
-            <input
-              ref="nameInput"
-              v-model="form.stock_group_name"
-              type="text"
-              required
-              placeholder="e.g. Sugar, Edible Oil, Grains, Pulses"
-              style="font-size: 14px; font-weight: 600;"
-              @keydown.enter.prevent="focusField('gstRate')"
-            />
-          </div>
+          <div class="modal-grid-3col">
+            <div class="form-group">
+              <label style="font-weight: 700; color: #1e293b;">Stock Group Name *</label>
+              <input
+                ref="nameInput"
+                v-model="form.stock_group_name"
+                type="text"
+                required
+                placeholder="e.g. Sugar, Edible Oil, Grains, Pulses"
+                style="font-size: 14px; font-weight: 600;"
+                @keydown.enter.prevent="focusField('gstRate')"
+              />
+            </div>
 
-          <div class="modal-grid-2col">
             <div class="form-group">
               <label style="font-weight: 700; color: #1e293b;">Default GST Rate (%) *</label>
               <div style="position: relative; display: flex; align-items: center;">
@@ -53,9 +53,6 @@
                 />
                 <span style="position: absolute; right: 10px; font-size: 13px; color: #64748b; font-weight: 700;">%</span>
               </div>
-              <div style="font-size: 11.5px; color: #64748b; margin-top: 4px;">
-                Intra-state: <strong>{{ ((form.default_gst_rate || 0) / 2).toFixed(2) }}% CGST</strong> + <strong>{{ ((form.default_gst_rate || 0) / 2).toFixed(2) }}% SGST</strong>
-              </div>
             </div>
 
             <div class="form-group">
@@ -72,16 +69,16 @@
             </div>
           </div>
 
-          <div class="form-group" style="margin-bottom: 22px;">
+          <div class="form-group" style="margin-bottom: 20px;">
             <label style="font-weight: 700; color: #1e293b;">Description (Optional)</label>
-            <textarea
+            <input
               ref="descInput"
               v-model="form.description"
-              rows="2"
+              type="text"
               placeholder="Commodity category description..."
               style="font-size: 13px;"
-              @keydown.ctrl.enter="submitSave"
-            ></textarea>
+              @keydown.enter.prevent="submitSave"
+            />
           </div>
 
           <div class="modal-footer-actions">
@@ -186,8 +183,8 @@ const submitSave = async () => {
 
 <style scoped>
 .stock-group-dialog {
-  max-width: 580px;
-  width: 95%;
+  max-width: 820px;
+  width: 95vw;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
@@ -218,6 +215,14 @@ const submitSave = async () => {
   margin-bottom: 16px;
 }
 
+.modal-grid-3col {
+  display: grid;
+  grid-template-columns: 1.8fr 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+  align-items: flex-end;
+}
+
 .modal-footer-actions {
   display: flex;
   justify-content: flex-end;
@@ -241,7 +246,8 @@ const submitSave = async () => {
     padding: 10px 14px !important;
   }
 
-  .modal-grid-2col {
+  .modal-grid-2col,
+  .modal-grid-3col {
     grid-template-columns: 1fr !important;
     gap: 12px !important;
   }

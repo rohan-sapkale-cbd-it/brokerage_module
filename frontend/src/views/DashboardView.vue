@@ -197,6 +197,16 @@
                 </div>
                 <kbd>B</kbd>
               </div>
+              <div style="margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 6px; display: flex; justify-content: flex-end;">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary"
+                  style="font-size: 11px; padding: 2px 8px; font-weight: 700;"
+                  @click.stop="openGlobalBrokerModal('')"
+                >
+                  + Add Broker
+                </button>
+              </div>
             </div>
 
             <div class="feature-card" @click="router.push('/items')">
@@ -208,6 +218,24 @@
                 </div>
                 <kbd>I</kbd>
               </div>
+              <div style="margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 6px; display: flex; justify-content: flex-end; gap: 6px;">
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  style="background: #2563eb; color: #fff; font-size: 11px; padding: 2px 8px; font-weight: 700;"
+                  @click.stop="openGlobalItemModal(null)"
+                >
+                  + Add Item
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  style="background: #475569; color: #fff; font-size: 11px; padding: 2px 8px; font-weight: 700;"
+                  @click.stop="openGlobalStockGroupModal(null)"
+                >
+                  + Add Group
+                </button>
+              </div>
             </div>
 
             <div class="feature-card" @click="router.push('/rate-configs')">
@@ -218,6 +246,16 @@
                   <div class="card-desc">Separate date-effective DocType records</div>
                 </div>
                 <kbd>R</kbd>
+              </div>
+              <div style="margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 6px; display: flex; justify-content: flex-end;">
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  style="background: var(--amber); color: #000; font-size: 11px; padding: 2px 8px; font-weight: 700;"
+                  @click.stop="openGlobalRateModal('')"
+                >
+                  + Add Rate Card
+                </button>
               </div>
             </div>
 
@@ -262,7 +300,13 @@
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useFrappeApi, bootState } from '../composables/useFrappeApi'
-import { openGlobalBrokerModal, openGlobalRateModal, showToast } from '../composables/useKeyboardEngine'
+import {
+  openGlobalBrokerModal,
+  openGlobalItemModal,
+  openGlobalStockGroupModal,
+  openGlobalRateModal,
+  showToast
+} from '../composables/useKeyboardEngine'
 import { useDollarRate, currencyMode, dollarState, openDollarConverter } from '../composables/useDollarRate'
 import MenuPanel from '../components/common/MenuPanel.vue'
 

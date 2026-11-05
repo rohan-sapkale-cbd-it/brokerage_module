@@ -179,7 +179,23 @@
           style="color: var(--green); font-weight: 700;"
           @click="openGlobalBrokerModal('')"
         >
-          <span>+ New Broker (Full Screen)</span>
+          <span>+ Add Broker</span>
+        </button>
+        <button
+          type="button"
+          class="sub-link-btn"
+          style="color: var(--teal); font-weight: 700;"
+          @click="openGlobalItemModal(null)"
+        >
+          <span>+ Add Item</span>
+        </button>
+        <button
+          type="button"
+          class="sub-link-btn"
+          style="color: #6366f1; font-weight: 700;"
+          @click="openGlobalStockGroupModal(null)"
+        >
+          <span>+ Add Group</span>
         </button>
         <button
           type="button"
@@ -187,7 +203,7 @@
           style="color: var(--blue); font-weight: 700;"
           @click="openGlobalRateModal('')"
         >
-          <span>+ New Rate Card</span>
+          <span>+ Add Rate Card</span>
         </button>
       </template>
     </div>
@@ -211,7 +227,12 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { openGlobalBrokerModal, openGlobalRateModal } from '../../composables/useKeyboardEngine'
+import {
+  openGlobalBrokerModal,
+  openGlobalItemModal,
+  openGlobalStockGroupModal,
+  openGlobalRateModal
+} from '../../composables/useKeyboardEngine'
 
 const route = useRoute()
 const router = useRouter()
