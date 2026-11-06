@@ -28,7 +28,8 @@ from brokerage_module.brokerage_module.api import (
     save_payment_entry,
     save_receipt_entry,
     get_payment_register,
-    get_receipt_register
+    get_receipt_register,
+    get_full_voucher,
 )
 
 
@@ -685,6 +686,25 @@ def run_comprehensive_test_suite():
     rcp_dated = get_receipt_register(from_date=today_date, to_date=today_date)
     t.assert_true(isinstance(rcp_dated["records"], list), "Receipt register with date range must return records list")
     print("  [PASS] Period-wise date filters verified across Purchase, Sales, Item-Wise, Outstanding, Payment, and Receipt registers.")
+
+    # 8.7 Full Voucher Retrieval Engine (Purchase, Sales, Payment, Receipt)
+    fv_purch = get_full_voucher(voucher_no=p_v_no)
+    t.assert_true(fv_purch["voucher_no"] == p_v_no, "Purchase full voucher number must match")
+    t.assert_true(len(fv_purch["items"]) == 2, "Purchase full voucher must contain all line items")
+    t.assert_true(len(fv_purch["settlement_entries"]) >= 2, "Purchase full voucher must contain settlement installment history")
+
+    fv_sales = get_full_voucher(voucher_no=s_v_no)
+    t.assert_true(fv_sales["voucher_no"] == s_v_no, "Sales full voucher number must match")
+    t.assert_true(fv_sales["grand_total"] == 220500.0, "Sales full voucher grand total must match")
+
+    fv_pmt = get_full_voucher(voucher_no=pmt_1_id)
+    t.assert_true(fv_pmt["is_settlement_entry"] is True, "Payment full voucher must be marked as settlement entry")
+    t.assert_true(fv_pmt["target_voucher_no"] == p_v_no, "Payment full voucher must point to linked target purchase voucher")
+
+    fv_rcp = get_full_voucher(voucher_no=rcp_1["name"])
+    t.assert_true(fv_rcp["is_settlement_entry"] is True, "Receipt full voucher must be marked as settlement entry")
+    t.assert_true(fv_rcp["target_voucher_no"] == s_v_no, "Receipt full voucher must point to linked target sales voucher")
+    print("  [PASS] get_full_voucher verified for Purchase, Sales, Payment, and Receipt with auto-detection & link resolution.")
 
     print("\n" + "=" * 70)
     print(f"TEST SUITE COMPLETED: {t.passed} ASSERTIONS PASSED, {t.failed} FAILED")

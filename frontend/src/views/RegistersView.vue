@@ -325,13 +325,14 @@
                       <span v-else class="text-muted">—</span>
                     </td>
                     <td class="col-id">
-                      <a
-                        :href="`/app/${(currentType === 'Sell' || currentType === 'Sales') ? 'broker-sales-entry' : 'broker-purchase-entry'}/${l.inv_no}`"
-                        target="_blank"
-                        class="entry-link"
+                      <button
+                        type="button"
+                        class="btn-voucher-link"
+                        @click="openVoucherDetail(l.inv_no, (currentType === 'Sell' || currentType === 'Sales') ? 'Broker Sales Entry' : 'Broker Purchase Entry')"
+                        title="View Full Voucher Details"
                       >
                         {{ l.inv_no }} ↗
-                      </a>
+                      </button>
                     </td>
                     <td class="col-date">{{ l.posting_date }}</td>
                     <td class="col-party">
@@ -467,13 +468,14 @@
                 <tr v-for="v in voucherSummaryList" :key="v.voucher_no">
                   <td>{{ v.date }}</td>
                   <td class="col-id">
-                    <a
-                      :href="`/app/${(currentType === 'Sell' || currentType === 'Sales') ? 'broker-sales-entry' : 'broker-purchase-entry'}/${v.voucher_no}`"
-                      target="_blank"
-                      class="entry-link"
+                    <button
+                      type="button"
+                      class="btn-voucher-link"
+                      @click="openVoucherDetail(v.voucher_no, (currentType === 'Sell' || currentType === 'Sales') ? 'Broker Sales Entry' : 'Broker Purchase Entry')"
+                      title="View Full Voucher Details"
                     >
                       {{ v.voucher_no }} ↗
-                    </a>
+                    </button>
                   </td>
                   <td>
                     <div class="party-name-cell">{{ v.party_name }}</div>
@@ -747,9 +749,14 @@
                         <tbody>
                           <tr v-for="v in itm.vouchers" :key="v.voucher + v.voucher_type">
                             <td style="font-family: var(--font-mono); font-weight: 600;">
-                              <a :href="`/app/${v.voucher_type === 'Purchase' ? 'broker-purchase-entry' : 'broker-sales-entry'}/${v.voucher}`" target="_blank" style="color: var(--blue); text-decoration: none;">
+                              <button
+                                type="button"
+                                class="btn-voucher-link"
+                                @click="openVoucherDetail(v.voucher, v.voucher_type === 'Purchase' ? 'Broker Purchase Entry' : 'Broker Sales Entry')"
+                                title="View Full Voucher Details"
+                              >
                                 {{ v.voucher }} ↗
-                              </a>
+                              </button>
                             </td>
                             <td>
                               <span class="badge" :class="v.voucher_type === 'Purchase' ? 'badge-blue' : 'badge-green'">
@@ -1047,9 +1054,14 @@
                         <tbody>
                           <tr v-for="v in b.vouchers" :key="v.name">
                             <td style="font-family: var(--font-mono); font-weight: 600;">
-                              <a :href="`/app/broker-sales-entry/${v.name}`" target="_blank" style="color: var(--blue); text-decoration: none;">
+                              <button
+                                type="button"
+                                class="btn-voucher-link"
+                                @click="openVoucherDetail(v.name, 'Broker Sales Entry')"
+                                title="View Full Voucher Details"
+                              >
                                 {{ v.name }} ↗
-                              </a>
+                              </button>
                             </td>
                             <td>{{ v.posting_date }}</td>
                             <td>
@@ -1136,9 +1148,14 @@
                     :style="v.outstanding_brokerage > 0 ? 'background: rgba(192, 122, 17, 0.03);' : ''"
                   >
                     <td style="font-family: var(--font-mono); font-weight: 600; font-size: 12px;">
-                      <a :href="`/app/broker-sales-entry/${v.name}`" target="_blank" style="color: var(--blue); text-decoration: none;">
+                      <button
+                        type="button"
+                        class="btn-voucher-link"
+                        @click="openVoucherDetail(v.name, 'Broker Sales Entry')"
+                        title="View Full Voucher Details"
+                      >
                         {{ v.name }} ↗
-                      </a>
+                      </button>
                     </td>
                     <td>
                       <div>{{ v.posting_date }}</div>
@@ -1408,7 +1425,7 @@
                 <tr>
                   <th style="min-width: 95px;">Date</th>
                   <th style="min-width: 140px;">Payment ID</th>
-                  <th style="min-width: 140px;">Voucher No.</th>
+                  <th style="min-width: 140px;">Purchase Voucher</th>
                   <th style="min-width: 180px;">Broker Name</th>
                   <th style="min-width: 140px;">Mode &amp; Reference</th>
                   <th style="min-width: 110px; text-align: right;">Voucher Total ({{ currencySymbol }})</th>
@@ -1428,18 +1445,24 @@
                 <tr v-for="r in paymentRecords" :key="r.name">
                   <td>{{ r.posting_date }}</td>
                   <td class="col-id">
-                    <span style="font-family: monospace; font-weight: 700; color: var(--blue);">
-                      {{ r.name }}
-                    </span>
+                    <button
+                      type="button"
+                      class="btn-voucher-link"
+                      @click="openVoucherDetail(r.name, 'Broker Payment Entry')"
+                      title="Open Payment Voucher Details"
+                    >
+                      💳 {{ r.name }}
+                    </button>
                   </td>
                   <td>
-                    <a
-                      :href="`/app/${r.voucher_type === 'Broker Sales Entry' ? 'broker-sales-entry' : 'broker-purchase-entry'}/${r.voucher_no}`"
-                      target="_blank"
-                      style="color: var(--blue); font-weight: 700; text-decoration: none;"
+                    <button
+                      type="button"
+                      class="btn-voucher-link"
+                      @click="openVoucherDetail(r.voucher_no, r.voucher_type || 'Broker Purchase Entry')"
+                      title="Open Purchase Voucher Details"
                     >
-                      {{ r.voucher_no }} ↗
-                    </a>
+                      🛒 {{ r.voucher_no }} ↗
+                    </button>
                   </td>
                   <td>
                     <div style="font-weight: 600; color: var(--navy);">{{ r.broker_name || r.broker }}</div>
@@ -1683,7 +1706,7 @@
                 <tr>
                   <th style="min-width: 95px;">Date</th>
                   <th style="min-width: 140px;">Receipt ID</th>
-                  <th style="min-width: 140px;">Voucher No.</th>
+                  <th style="min-width: 140px;">Sell Voucher</th>
                   <th style="min-width: 180px;">Broker Name</th>
                   <th style="min-width: 140px;">Mode &amp; Reference</th>
                   <th style="min-width: 110px; text-align: right;">Voucher Total ({{ currencySymbol }})</th>
@@ -1703,18 +1726,24 @@
                 <tr v-for="r in receiptRecords" :key="r.name">
                   <td>{{ r.posting_date }}</td>
                   <td class="col-id">
-                    <span style="font-family: monospace; font-weight: 700; color: var(--green);">
-                      {{ r.name }}
-                    </span>
+                    <button
+                      type="button"
+                      class="btn-voucher-link green-link"
+                      @click="openVoucherDetail(r.name, 'Broker Receipt Entry')"
+                      title="Open Receipt Voucher Details"
+                    >
+                      🧾 {{ r.name }}
+                    </button>
                   </td>
                   <td>
-                    <a
-                      :href="`/app/${r.voucher_type === 'Broker Purchase Entry' ? 'broker-purchase-entry' : 'broker-sales-entry'}/${r.voucher_no}`"
-                      target="_blank"
-                      style="color: var(--green); font-weight: 700; text-decoration: none;"
+                    <button
+                      type="button"
+                      class="btn-voucher-link green-link"
+                      @click="openVoucherDetail(r.voucher_no, r.voucher_type || 'Broker Sales Entry')"
+                      title="Open Sell Voucher Details"
                     >
-                      {{ r.voucher_no }} ↗
-                    </a>
+                      🏷️ {{ r.voucher_no }} ↗
+                    </button>
                   </td>
                   <td>
                     <div style="font-weight: 600; color: var(--navy);">{{ r.broker_name || r.broker }}</div>
@@ -1850,6 +1879,14 @@
       @close="isLedgerModalOpen = false"
       @payment-created="onLedgerPaymentCreated"
     />
+
+    <!-- Voucher Detail Viewer Modal -->
+    <VoucherDetailModal
+      :is-open="isVoucherDetailModalOpen"
+      :voucher-no="selectedVoucherDetailNo"
+      :voucher-type="selectedVoucherDetailType"
+      @close="isVoucherDetailModalOpen = false"
+    />
   </div>
 </template>
 
@@ -1862,6 +1899,7 @@ import { useDollarRate, currencyMode, dollarState, setCurrencyMode } from '../co
 import TypeaheadSelect from '../components/TypeaheadSelect.vue'
 import MenuPanel from '../components/common/MenuPanel.vue'
 import VoucherMultiEntriesModal from '../components/VoucherMultiEntriesModal.vue'
+import VoucherDetailModal from '../components/VoucherDetailModal.vue'
 import PeriodFilter from '../components/common/PeriodFilter.vue'
 
 const route = useRoute()
@@ -2589,6 +2627,20 @@ const formatNumber = (val) => {
 }
 
 // -------------------------------------------------------------
+// Voucher Detail Modal State & Handlers
+// -------------------------------------------------------------
+const isVoucherDetailModalOpen = ref(false)
+const selectedVoucherDetailNo = ref('')
+const selectedVoucherDetailType = ref('')
+
+const openVoucherDetail = (voucherNo, voucherType = '') => {
+  if (!voucherNo) return
+  selectedVoucherDetailNo.value = voucherNo
+  selectedVoucherDetailType.value = voucherType || ''
+  isVoucherDetailModalOpen.value = true
+}
+
+// -------------------------------------------------------------
 // Multi-Entries Ledger Modal State & Handlers
 // -------------------------------------------------------------
 const isLedgerModalOpen = ref(false)
@@ -2684,7 +2736,7 @@ const exportPaymentCSV = () => {
       'Date',
       'Payment ID',
       'Voucher Type',
-      'Voucher No',
+      'Purchase Voucher',
       'Broker Name',
       'Payment Mode',
       'Reference No',
@@ -2866,7 +2918,7 @@ const exportReceiptCSV = () => {
       'Date',
       'Receipt ID',
       'Voucher Type',
-      'Voucher No',
+      'Sell Voucher',
       'Broker Name',
       'Payment Mode',
       'Reference No',
@@ -3586,5 +3638,34 @@ onMounted(() => {
   font-weight: 600;
   margin-top: 2px;
   font-family: var(--font-mono);
+}
+
+.btn-voucher-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--blue);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  transition: color 0.15s ease;
+}
+
+.btn-voucher-link:hover {
+  text-decoration: underline;
+  color: var(--navy);
+}
+
+.btn-voucher-link.green-link {
+  color: var(--green);
+}
+
+.btn-voucher-link.green-link:hover {
+  color: #14532d;
 }
 </style>

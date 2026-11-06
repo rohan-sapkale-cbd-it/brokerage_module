@@ -2468,6 +2468,144 @@ def get_voucher_payment_details(voucher_type=None, voucher_no=None):
     }
 
 
+@frappe.whitelist(methods=["GET", "POST"], allow_guest=True)
+def get_full_voucher(voucher_no=None, voucher_type=None):
+    """
+    Returns full, rich details of any voucher (Purchase, Sales, Payment, Receipt)
+    including item line items, taxes, brokerage, financial totals, and settlement ledger.
+    """
+    voucher_no = (voucher_no or frappe.form_dict.get("voucher_no") or "").strip()
+    voucher_type = (voucher_type or frappe.form_dict.get("voucher_type") or "").strip()
+
+    if not voucher_no:
+        frappe.throw(_("Voucher number is required."))
+
+    # Auto-detect voucher_type if missing or ambiguous
+    if not voucher_type or voucher_type not in ["Broker Purchase Entry", "Broker Sales Entry", "Broker Payment Entry", "Broker Receipt Entry"]:
+        if voucher_no.startswith("BPE") or frappe.db.exists("Broker Purchase Entry", voucher_no):
+            voucher_type = "Broker Purchase Entry"
+        elif voucher_no.startswith("BSE") or frappe.db.exists("Broker Sales Entry", voucher_no):
+            voucher_type = "Broker Sales Entry"
+        elif voucher_no.startswith("BPMT") or frappe.db.exists("Broker Payment Entry", voucher_no):
+            voucher_type = "Broker Payment Entry"
+        elif voucher_no.startswith("BRCP") or frappe.db.exists("Broker Receipt Entry", voucher_no):
+            voucher_type = "Broker Receipt Entry"
+        else:
+            for dt in ["Broker Purchase Entry", "Broker Sales Entry", "Broker Payment Entry", "Broker Receipt Entry"]:
+                if frappe.db.exists(dt, voucher_no):
+                    voucher_type = dt
+                    break
+
+    if not voucher_type or not frappe.db.exists(voucher_type, voucher_no):
+        frappe.throw(_("Voucher {0} not found.").format(voucher_no))
+
+    doc = frappe.get_doc(voucher_type, voucher_no)
+    res = {
+        "voucher_no": doc.name,
+        "voucher_type": voucher_type,
+        "is_settlement_entry": voucher_type in ["Broker Payment Entry", "Broker Receipt Entry"],
+        "posting_date": str(doc.posting_date),
+        "docstatus": doc.docstatus,
+        "status": getattr(doc, "status", "Submitted") or "Submitted",
+        "company": getattr(doc, "company", None),
+        "remarks": getattr(doc, "remarks", None),
+        "creation": str(doc.creation),
+        "modified": str(doc.modified),
+        "owner": doc.owner,
+    }
+
+    if voucher_type in ["Broker Purchase Entry", "Broker Sales Entry"]:
+        res["broker"] = doc.broker
+        res["broker_name"] = doc.broker_name or doc.broker
+        res["party_name"] = getattr(doc, "party_name", None) or getattr(doc, "supplier_name" if voucher_type == "Broker Purchase Entry" else "customer_name", None)
+        res["ref_no"] = getattr(doc, "ref_no", None)
+
+        trade_amt = flt(getattr(doc, "trade_amount", 0))
+        gst_amt = flt(getattr(doc, "total_gst_amount", 0))
+        grand_tot = flt(getattr(doc, "grand_total", 0) or trade_amt + gst_amt)
+        brk_amt = flt(getattr(doc, "brokerage_amount", 0))
+
+        res["trade_amount"] = trade_amt
+        res["total_gst_amount"] = gst_amt
+        res["grand_total"] = grand_tot
+        res["brokerage_amount"] = brk_amt
+
+        res["settlement_status"] = getattr(doc, "settlement_status", "Pending") or "Pending"
+        res["settled_amount"] = flt(getattr(doc, "settled_amount", 0))
+        res["outstanding_amount"] = flt(getattr(doc, "outstanding_amount", max(0.0, grand_tot - res["settled_amount"])))
+        res["settlement_date"] = str(getattr(doc, "settlement_date", "") or "")
+
+        items = []
+        if getattr(doc, "items", None) and len(doc.items) > 0:
+            for itm in doc.items:
+                items.append({
+                    "item": itm.item,
+                    "item_name": itm.item_name or itm.item,
+                    "hsn_code": getattr(itm, "hsn_code", None),
+                    "stock_group": getattr(itm, "stock_group", None),
+                    "quantity": flt(itm.quantity),
+                    "bags": flt(itm.bags),
+                    "rate": flt(itm.rate),
+                    "trade_amount": flt(itm.trade_amount),
+                    "gst_rate": flt(getattr(itm, "gst_rate", 5.0)),
+                    "cgst_rate": flt(getattr(itm, "cgst_rate", 2.5)),
+                    "cgst_amount": flt(getattr(itm, "cgst_amount", 0)),
+                    "sgst_rate": flt(getattr(itm, "sgst_rate", 2.5)),
+                    "sgst_amount": flt(getattr(itm, "sgst_amount", 0)),
+                    "total_gst_amount": flt(getattr(itm, "total_gst_amount", 0)),
+                    "grand_total": flt(getattr(itm, "grand_total", 0)),
+                    "brokerage_method": getattr(itm, "brokerage_method", None),
+                    "brokerage_rate": flt(getattr(itm, "brokerage_rate", 0)),
+                    "brokerage_amount": flt(getattr(itm, "brokerage_amount", 0)),
+                    "rate_source": getattr(itm, "rate_source", None),
+                })
+        else:
+            items.append({
+                "item": getattr(doc, "item", "Trade Commodity"),
+                "item_name": getattr(doc, "item_name", getattr(doc, "item", "Trade Commodity")),
+                "hsn_code": getattr(doc, "hsn_code", None),
+                "stock_group": getattr(doc, "stock_group", "Sugar"),
+                "quantity": flt(getattr(doc, "quantity", 0)),
+                "bags": flt(getattr(doc, "bags", 0)),
+                "rate": flt(getattr(doc, "rate", 0)),
+                "trade_amount": trade_amt,
+                "gst_rate": flt(getattr(doc, "gst_rate", 5.0)),
+                "cgst_rate": flt(getattr(doc, "cgst_rate", 2.5)),
+                "cgst_amount": flt(getattr(doc, "cgst_amount", 0)),
+                "sgst_rate": flt(getattr(doc, "sgst_rate", 2.5)),
+                "sgst_amount": flt(getattr(doc, "sgst_amount", 0)),
+                "total_gst_amount": gst_amt,
+                "grand_total": grand_tot,
+                "brokerage_method": getattr(doc, "brokerage_method", None),
+                "brokerage_rate": flt(getattr(doc, "brokerage_rate", 0)),
+                "brokerage_amount": brk_amt,
+                "rate_source": getattr(doc, "rate_source", None),
+            })
+        res["items"] = items
+
+        ledger_info = get_voucher_payment_details(voucher_type=voucher_type, voucher_no=voucher_no)
+        res["settlement_entries"] = ledger_info.get("entries", [])
+        res["financials"] = ledger_info.get("financials", {})
+
+    elif voucher_type in ["Broker Payment Entry", "Broker Receipt Entry"]:
+        res["broker"] = doc.broker
+        res["broker_name"] = doc.broker_name or doc.broker
+        res["party_type"] = getattr(doc, "party_type", None)
+        res["target_voucher_type"] = getattr(doc, "voucher_type", None)
+        res["target_voucher_no"] = getattr(doc, "voucher_no", None)
+        res["voucher_total_amount"] = flt(getattr(doc, "voucher_total_amount", 0))
+        res["previously_paid_amount"] = flt(getattr(doc, "previously_paid_amount", 0))
+        res["current_balance_amount"] = flt(getattr(doc, "current_balance_amount", 0))
+        res["amount"] = flt(getattr(doc, "amount", 0))
+        res["payment_mode"] = getattr(doc, "payment_mode", "Bank Transfer")
+        res["reference_no"] = getattr(doc, "reference_no", None)
+        res["reference_date"] = str(getattr(doc, "reference_date", "") or "")
+        res["total_paid_after"] = flt(getattr(doc, "total_paid_after", 0))
+        res["balance_amount"] = flt(getattr(doc, "balance_amount", 0))
+
+    return res
+
+
 @frappe.whitelist(methods=["POST"], allow_guest=True)
 def save_payment_entry(data=None):
     """

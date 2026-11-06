@@ -213,6 +213,13 @@ export function useFrappeApi() {
     return await call('brokerage_module.brokerage_module.api.get_receipt_register', filters, 'GET')
   }
 
+  const getFullVoucher = async (voucherNo, voucherType = null) => {
+    return await call('brokerage_module.brokerage_module.api.get_full_voucher', {
+      voucher_no: voucherNo,
+      voucher_type: voucherType || undefined,
+    }, 'GET')
+  }
+
   return {
     bootState,
     boot,
@@ -242,6 +249,7 @@ export function useFrappeApi() {
     saveReceiptEntry,
     getPaymentRegister,
     getReceiptRegister,
+    getFullVoucher,
   }
 }
 
