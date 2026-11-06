@@ -668,6 +668,24 @@ def run_comprehensive_test_suite():
     t.assert_true(dash["sales"]["count"] >= 1, "Dashboard sales count must be >= 1")
     print(f"  [PASS] Gateway Dashboard: {dash['brokers']['total']} brokers | Purchase: ₹{dash['purchase']['total_trade']} | Sales: ₹{dash['sales']['total_trade']}")
 
+    # 8.6 Period-Wise Date Filter Verification Across All Registers
+    today_date = nowdate()
+    p_dated = get_entries(entry_type="Purchase", from_date=today_date, to_date=today_date)
+    t.assert_true(isinstance(p_dated["records"], list), "Purchase entries with date range must return records list")
+
+    it_dated = get_item_wise_register(from_date=today_date, to_date=today_date)
+    t.assert_true(isinstance(it_dated["items"], list), "Item-Wise register with date range must return items list")
+
+    out_dated = get_sales_outstanding_register(from_date=today_date, to_date=today_date)
+    t.assert_true(isinstance(out_dated["records"], list), "Sales outstanding with date range must return records list")
+
+    pmt_dated = get_payment_register(from_date=today_date, to_date=today_date)
+    t.assert_true(isinstance(pmt_dated["records"], list), "Payment register with date range must return records list")
+
+    rcp_dated = get_receipt_register(from_date=today_date, to_date=today_date)
+    t.assert_true(isinstance(rcp_dated["records"], list), "Receipt register with date range must return records list")
+    print("  [PASS] Period-wise date filters verified across Purchase, Sales, Item-Wise, Outstanding, Payment, and Receipt registers.")
+
     print("\n" + "=" * 70)
     print(f"TEST SUITE COMPLETED: {t.passed} ASSERTIONS PASSED, {t.failed} FAILED")
     print("=" * 70)

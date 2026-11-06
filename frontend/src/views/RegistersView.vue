@@ -164,16 +164,15 @@
             </div>
           </div>
 
-          <!-- Filter Bar -->
+          <!-- Filter Bar with Period-Wise Selector -->
           <div class="register-filter-bar">
-            <div class="form-group filter-date">
-              <label>From Date</label>
-              <input v-model="filters.from_date" type="date" @change="loadData" />
-            </div>
-
-            <div class="form-group filter-date">
-              <label>To Date</label>
-              <input v-model="filters.to_date" type="date" @change="loadData" />
+            <!-- Period-Wise Date Filter Component -->
+            <div style="flex: 1 1 100%; margin-bottom: 6px;">
+              <PeriodFilter
+                :from-date="filters.from_date"
+                :to-date="filters.to_date"
+                @change="onPeriodChangePurchaseSales"
+              />
             </div>
 
             <div class="form-group filter-broker">
@@ -196,7 +195,11 @@
               />
             </div>
 
-            <div class="filter-actions">
+            <div class="filter-actions" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+              <label class="sync-period-toggle" title="Automatically apply this period when switching between Purchase, Sales, Payment, Receipt, and Item registers">
+                <input v-model="syncPeriodAcrossTabs" type="checkbox" />
+                <span>Sync Period Across All Registers</span>
+              </label>
               <button type="button" class="btn btn-secondary btn-sm" @click="resetFilters">
                 Reset
               </button>
@@ -541,16 +544,15 @@
         <!-- VIEW 2.5: ITEM-WISE COMMODITY REGISTER                   -->
         <!-- ======================================================== -->
         <template v-else-if="currentType === 'ItemWise'">
-          <!-- Filter Bar -->
+          <!-- Filter Bar with Period-Wise Selector -->
           <div class="register-filter-bar">
-            <div class="form-group filter-date">
-              <label>From Date</label>
-              <input v-model="itemFilters.from_date" type="date" @change="loadItemWiseData" />
-            </div>
-
-            <div class="form-group filter-date">
-              <label>To Date</label>
-              <input v-model="itemFilters.to_date" type="date" @change="loadItemWiseData" />
+            <!-- Period-Wise Date Filter Component -->
+            <div style="flex: 1 1 100%; margin-bottom: 6px;">
+              <PeriodFilter
+                :from-date="itemFilters.from_date"
+                :to-date="itemFilters.to_date"
+                @change="onPeriodChangeItemWise"
+              />
             </div>
 
             <div class="form-group filter-broker">
@@ -564,7 +566,7 @@
               />
             </div>
 
-            <div class="filter-actions" style="display: flex; gap: 8px; align-items: center;">
+            <div class="filter-actions" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
               <div class="register-currency-toggle" title="Switch Currency View">
                 <div class="curr-pill-box">
                   <button
@@ -585,6 +587,14 @@
                   </button>
                 </div>
               </div>
+              <button
+                type="button"
+                class="btn btn-sm btn-success"
+                style="font-weight: 700; display: inline-flex; align-items: center; gap: 6px;"
+                @click="exportItemWiseCSV"
+              >
+                <span>📥 Export CSV</span>
+              </button>
               <button type="button" class="btn btn-secondary btn-sm" @click="resetItemFilters">
                 Reset Filters
               </button>
@@ -845,16 +855,15 @@
             </div>
           </div>
 
-          <!-- Outstanding Filter Bar -->
+          <!-- Outstanding Filter Bar with Period-Wise Selector -->
           <div class="register-filter-bar">
-            <div class="form-group filter-date">
-              <label>From Date</label>
-              <input v-model="outFilters.from_date" type="date" @change="loadSalesOutstanding" />
-            </div>
-
-            <div class="form-group filter-date">
-              <label>To Date</label>
-              <input v-model="outFilters.to_date" type="date" @change="loadSalesOutstanding" />
+            <!-- Period-Wise Date Filter Component -->
+            <div style="flex: 1 1 100%; margin-bottom: 6px;">
+              <PeriodFilter
+                :from-date="outFilters.from_date"
+                :to-date="outFilters.to_date"
+                @change="onPeriodChangeSalesOutstanding"
+              />
             </div>
 
             <div class="form-group filter-broker">
@@ -878,7 +887,15 @@
               />
             </div>
 
-            <div class="filter-actions">
+            <div class="filter-actions" style="display: flex; gap: 8px; align-items: center;">
+              <button
+                type="button"
+                class="btn btn-sm btn-success"
+                style="font-weight: 700; display: inline-flex; align-items: center; gap: 6px;"
+                @click="exportOutstandingCSV"
+              >
+                <span>📥 Export CSV</span>
+              </button>
               <button type="button" class="btn btn-secondary btn-sm" @click="resetOutFilters">
                 Reset
               </button>
@@ -1323,16 +1340,15 @@
             </span>
           </div>
 
-          <!-- Filter Bar -->
+          <!-- Filter Bar with Period-Wise Selector -->
           <div class="register-filter-bar">
-            <div class="form-group filter-date">
-              <label>From Date</label>
-              <input v-model="payFilters.from_date" type="date" @change="loadPaymentData" />
-            </div>
-
-            <div class="form-group filter-date">
-              <label>To Date</label>
-              <input v-model="payFilters.to_date" type="date" @change="loadPaymentData" />
+            <!-- Period-Wise Date Filter Component -->
+            <div style="flex: 1 1 100%; margin-bottom: 6px;">
+              <PeriodFilter
+                :from-date="payFilters.from_date"
+                :to-date="payFilters.to_date"
+                @change="onPeriodChangePayment"
+              />
             </div>
 
             <div class="form-group filter-broker">
@@ -1598,16 +1614,15 @@
             </span>
           </div>
 
-          <!-- Filter Bar -->
+          <!-- Filter Bar with Period-Wise Selector -->
           <div class="register-filter-bar">
-            <div class="form-group filter-date">
-              <label>From Date</label>
-              <input v-model="rcpFilters.from_date" type="date" @change="loadReceiptData" />
-            </div>
-
-            <div class="form-group filter-date">
-              <label>To Date</label>
-              <input v-model="rcpFilters.to_date" type="date" @change="loadReceiptData" />
+            <!-- Period-Wise Date Filter Component -->
+            <div style="flex: 1 1 100%; margin-bottom: 6px;">
+              <PeriodFilter
+                :from-date="rcpFilters.from_date"
+                :to-date="rcpFilters.to_date"
+                @change="onPeriodChangeReceipt"
+              />
             </div>
 
             <div class="form-group filter-broker">
@@ -1847,6 +1862,7 @@ import { useDollarRate, currencyMode, dollarState, setCurrencyMode } from '../co
 import TypeaheadSelect from '../components/TypeaheadSelect.vue'
 import MenuPanel from '../components/common/MenuPanel.vue'
 import VoucherMultiEntriesModal from '../components/VoucherMultiEntriesModal.vue'
+import PeriodFilter from '../components/common/PeriodFilter.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -2252,7 +2268,10 @@ const exportRegisterCSV = () => {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.setAttribute('href', url)
-  const filename = `${currentType.value}_Register_${new Date().toISOString().split('T')[0]}.csv`
+  const regDateStr = filters.from_date && filters.to_date
+    ? `${filters.from_date}_to_${filters.to_date}`
+    : new Date().toISOString().split('T')[0]
+  const filename = `${currentType.value}_Register_${regDateStr}.csv`
   link.setAttribute('download', filename)
   document.body.appendChild(link)
   link.click()
@@ -2299,6 +2318,9 @@ const resetItemFilters = () => {
   itemFilters.to_date = ''
   itemFilters.broker = ''
   itemFilters.broker_name = ''
+  if (syncPeriodAcrossTabs.value) {
+    syncAllRegisterDates('', '')
+  }
   loadItemWiseData()
 }
 
@@ -2408,6 +2430,67 @@ const switchType = (type) => {
   }
 }
 
+// Period synchronization across registers
+const syncPeriodAcrossTabs = ref(true)
+
+const syncAllRegisterDates = (fromDate, toDate) => {
+  filters.from_date = fromDate
+  filters.to_date = toDate
+  itemFilters.from_date = fromDate
+  itemFilters.to_date = toDate
+  outFilters.from_date = fromDate
+  outFilters.to_date = toDate
+  payFilters.from_date = fromDate
+  payFilters.to_date = toDate
+  rcpFilters.from_date = fromDate
+  rcpFilters.to_date = toDate
+}
+
+const onPeriodChangePurchaseSales = ({ fromDate, toDate }) => {
+  filters.from_date = fromDate
+  filters.to_date = toDate
+  if (syncPeriodAcrossTabs.value) {
+    syncAllRegisterDates(fromDate, toDate)
+  }
+  loadData()
+}
+
+const onPeriodChangeItemWise = ({ fromDate, toDate }) => {
+  itemFilters.from_date = fromDate
+  itemFilters.to_date = toDate
+  if (syncPeriodAcrossTabs.value) {
+    syncAllRegisterDates(fromDate, toDate)
+  }
+  loadItemWiseData()
+}
+
+const onPeriodChangeSalesOutstanding = ({ fromDate, toDate }) => {
+  outFilters.from_date = fromDate
+  outFilters.to_date = toDate
+  if (syncPeriodAcrossTabs.value) {
+    syncAllRegisterDates(fromDate, toDate)
+  }
+  loadSalesOutstanding()
+}
+
+const onPeriodChangePayment = ({ fromDate, toDate }) => {
+  payFilters.from_date = fromDate
+  payFilters.to_date = toDate
+  if (syncPeriodAcrossTabs.value) {
+    syncAllRegisterDates(fromDate, toDate)
+  }
+  loadPaymentData()
+}
+
+const onPeriodChangeReceipt = ({ fromDate, toDate }) => {
+  rcpFilters.from_date = fromDate
+  rcpFilters.to_date = toDate
+  if (syncPeriodAcrossTabs.value) {
+    syncAllRegisterDates(fromDate, toDate)
+  }
+  loadReceiptData()
+}
+
 const searchBrokers = async (q) => {
   return await searchEntities('Brokers', q)
 }
@@ -2434,6 +2517,9 @@ const resetFilters = () => {
   filters.broker = ''
   filters.broker_name = ''
   searchQuery.value = ''
+  if (syncPeriodAcrossTabs.value) {
+    syncAllRegisterDates('', '')
+  }
   loadData()
 }
 
@@ -2444,6 +2530,9 @@ const resetOutFilters = () => {
   outFilters.broker_name = ''
   outFilters.settlement_status = 'All'
   outFilters.query = ''
+  if (syncPeriodAcrossTabs.value) {
+    syncAllRegisterDates('', '')
+  }
   loadSalesOutstanding()
 }
 
@@ -2564,6 +2653,9 @@ const resetPayFilters = () => {
   payFilters.payment_mode = 'All'
   payFilters.status = 'All'
   payFilters.query = ''
+  if (syncPeriodAcrossTabs.value) {
+    syncAllRegisterDates('', '')
+  }
   loadPaymentData()
 }
 
@@ -2619,7 +2711,92 @@ const exportPaymentCSV = () => {
       r.status || 'Submitted',
     ])
   })
-  downloadCSV(rows, `Payment_Register_${new Date().toISOString().split('T')[0]}.csv`)
+  const dateStr = payFilters.from_date && payFilters.to_date
+    ? `${payFilters.from_date}_to_${payFilters.to_date}`
+    : new Date().toISOString().split('T')[0]
+  downloadCSV(rows, `Payment_Register_${dateStr}.csv`)
+}
+
+const exportItemWiseCSV = () => {
+  const rows = [
+    [
+      'Commodity / Item',
+      'Item Code',
+      'Stock Group',
+      'Purchase Qty (Qtl)',
+      'Purchase Trade Amount',
+      'Purchase Brokerage',
+      'Sales Qty (Qtl)',
+      'Sales Trade Amount',
+      'Sales Brokerage',
+      'Net Qty (Qtl)',
+      'Total Trade Volume',
+      'Total Brokerage',
+    ],
+  ]
+  itemRecords.value.forEach((r) => {
+    rows.push([
+      r.item_name || '',
+      r.item_code || '',
+      r.stock_group || '',
+      r.purchase_qty || 0,
+      r.purchase_trade || 0,
+      r.purchase_brokerage || 0,
+      r.sales_qty || 0,
+      r.sales_trade || 0,
+      r.sales_brokerage || 0,
+      r.net_qty || 0,
+      r.total_trade || 0,
+      r.total_brokerage || 0,
+    ])
+  })
+  const dateStr = itemFilters.from_date && itemFilters.to_date
+    ? `${itemFilters.from_date}_to_${itemFilters.to_date}`
+    : 'AllTime'
+  downloadCSV(rows, `ItemWise_Register_${dateStr}.csv`)
+}
+
+const exportOutstandingCSV = () => {
+  const rows = [
+    [
+      'Voucher No',
+      'Date',
+      'Broker Name',
+      'Broker ID',
+      'Commodity / Item',
+      'Quantity (Qtl)',
+      'Bags',
+      'Grand Total',
+      'Settled Amount',
+      'Outstanding Amount',
+      'Brokerage Amount',
+      'Settled Brokerage',
+      'Outstanding Brokerage',
+      'Settlement Status',
+    ],
+  ]
+  outRecords.value.forEach((r) => {
+    rows.push([
+      r.name || '',
+      r.posting_date || '',
+      r.broker_name || '',
+      r.broker || '',
+      r.item_name || r.item || '',
+      r.quantity || 0,
+      r.bags || 0,
+      r.grand_total || r.trade_amount || 0,
+      r.settled_amount || 0,
+      r.outstanding_amount || 0,
+      r.brokerage_amount || 0,
+      r.settled_brokerage || 0,
+      r.outstanding_brokerage || 0,
+      r.settlement_status || 'Pending',
+    ])
+  })
+  const dateStr = outFilters.from_date && outFilters.to_date
+    ? `${outFilters.from_date}_to_${outFilters.to_date}`
+    : 'AllTime'
+  downloadCSV(rows, `Sales_Outstanding_Register_${dateStr}.csv`)
 }
 
 // -------------------------------------------------------------
@@ -2658,6 +2835,9 @@ const resetRcpFilters = () => {
   rcpFilters.payment_mode = 'All'
   rcpFilters.status = 'All'
   rcpFilters.query = ''
+  if (syncPeriodAcrossTabs.value) {
+    syncAllRegisterDates('', '')
+  }
   loadReceiptData()
 }
 
@@ -2713,7 +2893,10 @@ const exportReceiptCSV = () => {
       r.status || 'Submitted',
     ])
   })
-  downloadCSV(rows, `Receipt_Register_${new Date().toISOString().split('T')[0]}.csv`)
+  const dateStr = rcpFilters.from_date && rcpFilters.to_date
+    ? `${rcpFilters.from_date}_to_${rcpFilters.to_date}`
+    : new Date().toISOString().split('T')[0]
+  downloadCSV(rows, `Receipt_Register_${dateStr}.csv`)
 }
 
 const downloadCSV = (rows, filename) => {
@@ -3141,6 +3324,27 @@ onMounted(() => {
 .filter-actions {
   display: flex;
   align-items: flex-end;
+}
+
+.sync-period-toggle {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  padding: 4px 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.sync-period-toggle:hover {
+  color: var(--text);
+  border-color: var(--line-dark);
 }
 
 /* Register Sub-Nav & Mode Switcher */
