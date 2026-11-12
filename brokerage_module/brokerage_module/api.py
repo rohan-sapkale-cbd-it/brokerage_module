@@ -2850,6 +2850,470 @@ def get_receipt_register(from_date=None, to_date=None, broker=None, voucher_no=N
     }
 
 
+# ==============================================================================
+# QUOTATION MODULE MASTERS & LOGS SUBSYSTEM
+# ==============================================================================
+
+def ensure_quotation_masters_seed():
+    """
+    Populate default seed records for Quotation Masters if they don't already exist,
+    matching the reference Tally Prime screens exactly.
+    """
+    # 1. Container Types: 20 Feet, 40 Feet, 60 Feet
+    default_containers = ["20 Feet", "40 Feet", "60 Feet"]
+    for ct in default_containers:
+        if not frappe.db.exists("Quotation Container Type", ct):
+            doc = frappe.get_doc({
+                "doctype": "Quotation Container Type",
+                "container_type": ct,
+                "is_active": 1,
+                "description": f"Standard {ct} Cargo Shipping Container",
+            })
+            doc.insert(ignore_permissions=True)
+
+    # 2. Port Master: Mundra, JNPT, JEBEL ALI, COLOMBO, PENANG, BAHRAIN
+    default_ports = [
+        {"port_name": "Mundra", "country_name": "India"},
+        {"port_name": "JNPT", "country_name": "India"},
+        {"port_name": "JEBEL ALI", "country_name": "India"},
+        {"port_name": "COLOMBO", "country_name": "UAE"},
+        {"port_name": "PENANG", "country_name": "UAE"},
+        {"port_name": "BAHRAIN", "country_name": "UAE"},
+    ]
+    for p in default_ports:
+        if not frappe.db.exists("Quotation Port", p["port_name"]):
+            doc = frappe.get_doc({
+                "doctype": "Quotation Port",
+                "port_name": p["port_name"],
+                "country_name": p["country_name"],
+                "is_active": 1,
+            })
+            doc.insert(ignore_permissions=True)
+
+    # 3. Container Expenses
+    default_expenses = [
+        {"port": "JEBEL ALI", "expense_20_ft": 20.00, "expense_40_ft": 58.00, "expense_60_ft": 30.00},
+        {"port": "JNPT", "expense_20_ft": 30.00, "expense_40_ft": 60.00, "expense_60_ft": 70.00},
+    ]
+    for exp in default_expenses:
+        if frappe.db.exists("Quotation Port", exp["port"]) and not frappe.db.exists("Quotation Container Expense", exp["port"]):
+            doc = frappe.get_doc({
+                "doctype": "Quotation Container Expense",
+                "port": exp["port"],
+                "expense_20_ft": exp["expense_20_ft"],
+                "expense_40_ft": exp["expense_40_ft"],
+                "expense_60_ft": exp["expense_60_ft"],
+                "currency": "INR",
+            })
+            doc.insert(ignore_permissions=True)
+
+    # 4. Port Freight Types: 20 JNPT, 40 JNPT, 20 MUNDRA, 40 MUNDRA, 20 KANDALA, 40 KANDALA
+    default_pft = [
+        "20 JNPT", "40 JNPT", "20 MUNDRA", "40 MUNDRA", "20 KANDALA", "40 KANDALA"
+    ]
+    for pft in default_pft:
+        if not frappe.db.exists("Quotation Port Freight Type", pft):
+            doc = frappe.get_doc({
+                "doctype": "Quotation Port Freight Type",
+                "port_freight_name": pft,
+                "is_active": 1,
+            })
+            doc.insert(ignore_permissions=True)
+
+    # 5. Port Wise Freight Master: PENANG, COLOMBO
+    default_pwf = [
+        {
+            "port": "PENANG",
+            "country": "UAE",
+            "has_log": 1,
+            "rates": [
+                {"freight_type": "20 JNPT", "freight": 50.00},
+                {"freight_type": "40 JNPT", "freight": 100.00},
+                {"freight_type": "20 MUNDRA", "freight": 200.00},
+                {"freight_type": "40 MUNDRA", "freight": 400.00},
+                {"freight_type": "20 KANDALA", "freight": 150.00},
+                {"freight_type": "40 KANDALA", "freight": 300.00},
+            ]
+        },
+        {
+            "port": "COLOMBO",
+            "country": "Sri Lanka",
+            "has_log": 1,
+            "rates": [
+                {"freight_type": "20 JNPT", "freight": 60.00},
+                {"freight_type": "40 JNPT", "freight": 120.00},
+                {"freight_type": "20 MUNDRA", "freight": 210.00},
+                {"freight_type": "40 MUNDRA", "freight": 420.00},
+                {"freight_type": "20 KANDALA", "freight": 160.00},
+                {"freight_type": "40 KANDALA", "freight": 320.00},
+            ]
+        }
+    ]
+    for pwf in default_pwf:
+        if frappe.db.exists("Quotation Port", pwf["port"]) and not frappe.db.exists("Quotation Port Wise Freight", pwf["port"]):
+            doc = frappe.get_doc({
+                "doctype": "Quotation Port Wise Freight",
+                "port": pwf["port"],
+                "country": pwf["country"],
+                "has_log": pwf["has_log"],
+                "rates": pwf["rates"],
+            })
+            doc.insert(ignore_permissions=True)
+
+    # 6. Quotation Stock Item (Custom items NOT connected to Brokerage Inventory/Ledgers)
+    default_items = [
+        {"product_name": "Moong Dal SMALL", "sorting_number": 1},
+        {"product_name": "Moong Dal BOLD", "sorting_number": 1},
+        {"product_name": "Moong Dal Sortex", "sorting_number": 1},
+        {"product_name": "Moong Dal Bold Sortex", "sorting_number": 1},
+        {"product_name": "Toor Dal Indian Fatka Quality", "sorting_number": 2},
+        {"product_name": "Toor Dal Indian SAWA", "sorting_number": 2},
+        {"product_name": "Toor Dal Imported Fatka Quality", "sorting_number": 2},
+        {"product_name": "Toor Dal Imported Sawa Quality", "sorting_number": 2},
+        {"product_name": "Urid Polished", "sorting_number": 3},
+        {"product_name": "Urid Chilki ( Urid Split )", "sorting_number": 3},
+        {"product_name": "Urid Dal FAQ Sortex", "sorting_number": 3},
+        {"product_name": "*Urid Dal *BOLD*", "sorting_number": 3},
+        {"product_name": "*Urid Gota Bold*", "sorting_number": 3},
+        {"product_name": "*Masoor Dal Sortex Water Polished*", "sorting_number": 3},
+        {"product_name": "*Masoor Gota Water Polished*", "sorting_number": 3},
+        {"product_name": "*Chana Dal Sortex 2023 crop*", "sorting_number": 3},
+        {"product_name": "*CHANA SORTEX wewils 0*", "sorting_number": 3},
+        {"product_name": "*MOTH WHOLE POLISHED MEDIUM BOLD SORTEX*", "sorting_number": 4},
+        {"product_name": "*Red Chawali Sortex*", "sorting_number": 4},
+        {"product_name": "Masoor Dal BOLD Sortex", "sorting_number": 4},
+        {"product_name": "Masoor Dal Small Sortex", "sorting_number": 4},
+        {"product_name": "Roasted gram whole with skin salted Regular size", "sorting_number": 5},
+        {"product_name": "MOSAMBI CHANA", "sorting_number": 5},
+        {"product_name": "*Chick Peas 42/44*", "sorting_number": 6},
+        {"product_name": "*Chick Peas 44/46*", "sorting_number": 6},
+        {"product_name": "*Chick Peas 58/60*", "sorting_number": 6},
+        {"product_name": "*Chick Peas 75/80 Maharastra 2023 crop*", "sorting_number": 6},
+        {"product_name": "*Chick Peas 80/85 2023 crop*", "sorting_number": 6},
+        {"product_name": "Chick Peas 100/110 DEFECT 5%", "sorting_number": 6},
+        {"product_name": "*Hulled Sesame Seeds Sortex Clean 99.95*", "sorting_number": 7},
+        {"product_name": "*Hulled Sesame Seeds Sortex Clean 99.97*", "sorting_number": 7},
+    ]
+    for itm in default_items:
+        if not frappe.db.exists("Quotation Stock Item", itm["product_name"]):
+            doc = frappe.get_doc({
+                "doctype": "Quotation Stock Item",
+                "product_name": itm["product_name"],
+                "sorting_number": itm["sorting_number"],
+                "is_active": 1,
+            })
+            doc.insert(ignore_permissions=True)
+
+    frappe.db.commit()
+
+
+@frappe.whitelist(methods=["GET", "POST"], allow_guest=True)
+def get_quotation_masters(master_type=None):
+    """
+    Returns full lists of all quotation module masters.
+    Automatically seeds initial dataset if empty.
+    """
+    ensure_quotation_masters_seed()
+
+    res = {}
+    # 1. Container Types
+    res["container_types"] = frappe.get_all(
+        "Quotation Container Type",
+        fields=["name", "container_type", "is_active", "description"],
+        order_by="creation asc"
+    )
+
+    # 2. Port Master
+    res["ports"] = frappe.get_all(
+        "Quotation Port",
+        fields=["name", "port_name", "country_name", "is_active"],
+        order_by="creation asc"
+    )
+
+    # 3. Container Expenses
+    res["container_expenses"] = frappe.get_all(
+        "Quotation Container Expense",
+        fields=["name", "port", "expense_20_ft", "expense_40_ft", "expense_60_ft", "currency", "remarks"],
+        order_by="creation asc"
+    )
+
+    # 4. Port Freight Type
+    res["port_freight_types"] = frappe.get_all(
+        "Quotation Port Freight Type",
+        fields=["name", "port_freight_name", "is_active"],
+        order_by="creation asc"
+    )
+
+    # 5. Port Wise Freight Master with child table rates
+    pwf_list = frappe.get_all(
+        "Quotation Port Wise Freight",
+        fields=["name", "port", "country", "has_log"],
+        order_by="creation asc"
+    )
+    for pw in pwf_list:
+        doc = frappe.get_doc("Quotation Port Wise Freight", pw.name)
+        pw["rates"] = [
+            {"freight_type": r.freight_type, "freight": flt(r.freight)}
+            for r in (doc.rates or [])
+        ]
+    res["port_wise_freights"] = pwf_list
+
+    # 6. Quotation Stock Items (Custom Items)
+    res["stock_items"] = frappe.get_all(
+        "Quotation Stock Item",
+        fields=["name", "product_name", "sorting_number", "is_active", "notes"],
+        order_by="sorting_number asc, product_name asc"
+    )
+
+    return res
+
+
+@frappe.whitelist(methods=["POST"], allow_guest=True)
+def save_quotation_container_type(data=None):
+    if isinstance(data, str):
+        data = json.loads(data)
+    else:
+        data = data or frappe.form_dict
+
+    name = data.get("name") or data.get("container_type")
+    if not name:
+        frappe.throw(_("Container Type is required."))
+
+    if frappe.db.exists("Quotation Container Type", name):
+        doc = frappe.get_doc("Quotation Container Type", name)
+        doc.description = data.get("description", doc.description)
+        doc.is_active = int(data.get("is_active", doc.is_active))
+        doc.save(ignore_permissions=True)
+    else:
+        doc = frappe.get_doc({
+            "doctype": "Quotation Container Type",
+            "container_type": name,
+            "description": data.get("description"),
+            "is_active": int(data.get("is_active", 1)),
+        })
+        doc.insert(ignore_permissions=True)
+
+    frappe.db.commit()
+    return doc.as_dict()
+
+
+@frappe.whitelist(methods=["POST"], allow_guest=True)
+def delete_quotation_container_type(name=None):
+    name = name or frappe.form_dict.get("name")
+    if name and frappe.db.exists("Quotation Container Type", name):
+        frappe.delete_doc("Quotation Container Type", name, ignore_permissions=True)
+        frappe.db.commit()
+    return {"success": True}
+
+
+@frappe.whitelist(methods=["POST"], allow_guest=True)
+def save_quotation_port(data=None):
+    if isinstance(data, str):
+        data = json.loads(data)
+    else:
+        data = data or frappe.form_dict
+
+    name = data.get("name") or data.get("port_name")
+    if not name:
+        frappe.throw(_("Port Name is required."))
+
+    if frappe.db.exists("Quotation Port", name):
+        doc = frappe.get_doc("Quotation Port", name)
+        doc.country_name = data.get("country_name", doc.country_name)
+        doc.is_active = int(data.get("is_active", doc.is_active))
+        doc.save(ignore_permissions=True)
+    else:
+        doc = frappe.get_doc({
+            "doctype": "Quotation Port",
+            "port_name": name,
+            "country_name": data.get("country_name") or "India",
+            "is_active": int(data.get("is_active", 1)),
+        })
+        doc.insert(ignore_permissions=True)
+
+    frappe.db.commit()
+    return doc.as_dict()
+
+
+@frappe.whitelist(methods=["POST"], allow_guest=True)
+def delete_quotation_port(name=None):
+    name = name or frappe.form_dict.get("name")
+    if name and frappe.db.exists("Quotation Port", name):
+        frappe.delete_doc("Quotation Port", name, ignore_permissions=True)
+        frappe.db.commit()
+    return {"success": True}
+
+
+@frappe.whitelist(methods=["POST"], allow_guest=True)
+def save_quotation_container_expense(data=None):
+    if isinstance(data, str):
+        data = json.loads(data)
+    else:
+        data = data or frappe.form_dict
+
+    port = data.get("port")
+    if not port:
+        frappe.throw(_("Port is required."))
+
+    if not frappe.db.exists("Quotation Port", port):
+        frappe.get_doc({"doctype": "Quotation Port", "port_name": port, "country_name": "India"}).insert(ignore_permissions=True)
+
+    if frappe.db.exists("Quotation Container Expense", port):
+        doc = frappe.get_doc("Quotation Container Expense", port)
+    else:
+        doc = frappe.new_doc("Quotation Container Expense")
+        doc.port = port
+
+    doc.expense_20_ft = flt(data.get("expense_20_ft", 0))
+    doc.expense_40_ft = flt(data.get("expense_40_ft", 0))
+    doc.expense_60_ft = flt(data.get("expense_60_ft", 0))
+    doc.currency = data.get("currency") or "INR"
+    doc.remarks = data.get("remarks")
+    doc.save(ignore_permissions=True)
+    frappe.db.commit()
+    return doc.as_dict()
+
+
+@frappe.whitelist(methods=["POST"], allow_guest=True)
+def delete_quotation_container_expense(name=None):
+    name = name or frappe.form_dict.get("name")
+    if name and frappe.db.exists("Quotation Container Expense", name):
+        frappe.delete_doc("Quotation Container Expense", name, ignore_permissions=True)
+        frappe.db.commit()
+    return {"success": True}
+
+
+@frappe.whitelist(methods=["POST"], allow_guest=True)
+def save_quotation_port_freight_type(data=None):
+    if isinstance(data, str):
+        data = json.loads(data)
+    else:
+        data = data or frappe.form_dict
+
+    name = data.get("name") or data.get("port_freight_name")
+    if not name:
+        frappe.throw(_("Port Freight Name is required."))
+
+    if frappe.db.exists("Quotation Port Freight Type", name):
+        doc = frappe.get_doc("Quotation Port Freight Type", name)
+        doc.is_active = int(data.get("is_active", doc.is_active))
+        doc.save(ignore_permissions=True)
+    else:
+        doc = frappe.get_doc({
+            "doctype": "Quotation Port Freight Type",
+            "port_freight_name": name,
+            "is_active": int(data.get("is_active", 1)),
+        })
+        doc.insert(ignore_permissions=True)
+
+    frappe.db.commit()
+    return doc.as_dict()
+
+
+@frappe.whitelist(methods=["POST"], allow_guest=True)
+def delete_quotation_port_freight_type(name=None):
+    name = name or frappe.form_dict.get("name")
+    if name and frappe.db.exists("Quotation Port Freight Type", name):
+        frappe.delete_doc("Quotation Port Freight Type", name, ignore_permissions=True)
+        frappe.db.commit()
+    return {"success": True}
+
+
+@frappe.whitelist(methods=["POST"], allow_guest=True)
+def save_quotation_port_wise_freight(data=None):
+    if isinstance(data, str):
+        data = json.loads(data)
+    else:
+        data = data or frappe.form_dict
+
+    port = data.get("port")
+    if not port:
+        frappe.throw(_("Port is required."))
+
+    country = data.get("country")
+    if not country and frappe.db.exists("Quotation Port", port):
+        country = frappe.db.get_value("Quotation Port", port, "country_name")
+
+    if frappe.db.exists("Quotation Port Wise Freight", port):
+        doc = frappe.get_doc("Quotation Port Wise Freight", port)
+    else:
+        doc = frappe.new_doc("Quotation Port Wise Freight")
+        doc.port = port
+
+    doc.country = country or "India"
+    doc.has_log = int(data.get("has_log", 1))
+
+    # Update rates table
+    doc.rates = []
+    rates = data.get("rates") or []
+    for r in rates:
+        doc.append("rates", {
+            "freight_type": r.get("freight_type"),
+            "freight": flt(r.get("freight", 0)),
+        })
+
+    doc.save(ignore_permissions=True)
+    frappe.db.commit()
+
+    res = doc.as_dict()
+    res["rates"] = [{"freight_type": r.freight_type, "freight": flt(r.freight)} for r in doc.rates]
+    return res
+
+
+@frappe.whitelist(methods=["POST"], allow_guest=True)
+def delete_quotation_port_wise_freight(name=None):
+    name = name or frappe.form_dict.get("name")
+    if name and frappe.db.exists("Quotation Port Wise Freight", name):
+        frappe.delete_doc("Quotation Port Wise Freight", name, ignore_permissions=True)
+        frappe.db.commit()
+    return {"success": True}
+
+
+@frappe.whitelist(methods=["POST"], allow_guest=True)
+def save_quotation_stock_item(data=None):
+    """
+    Saves a custom Quotation Stock Item.
+    Isolated from Brokerage inventory items and GL ledgers.
+    """
+    if isinstance(data, str):
+        data = json.loads(data)
+    else:
+        data = data or frappe.form_dict
+
+    name = data.get("name") or data.get("product_name")
+    if not name:
+        frappe.throw(_("Product Name is required."))
+
+    if frappe.db.exists("Quotation Stock Item", name):
+        doc = frappe.get_doc("Quotation Stock Item", name)
+        doc.sorting_number = int(data.get("sorting_number", doc.sorting_number or 1))
+        doc.is_active = int(data.get("is_active", doc.is_active))
+        doc.notes = data.get("notes", doc.notes)
+        doc.save(ignore_permissions=True)
+    else:
+        doc = frappe.get_doc({
+            "doctype": "Quotation Stock Item",
+            "product_name": name,
+            "sorting_number": int(data.get("sorting_number", 1)),
+            "is_active": int(data.get("is_active", 1)),
+            "notes": data.get("notes"),
+        })
+        doc.insert(ignore_permissions=True)
+
+    frappe.db.commit()
+    return doc.as_dict()
+
+
+@frappe.whitelist(methods=["POST"], allow_guest=True)
+def delete_quotation_stock_item(name=None):
+    name = name or frappe.form_dict.get("name")
+    if name and frappe.db.exists("Quotation Stock Item", name):
+        frappe.delete_doc("Quotation Stock Item", name, ignore_permissions=True)
+        frappe.db.commit()
+    return {"success": True}
+
+
+
 
 
 

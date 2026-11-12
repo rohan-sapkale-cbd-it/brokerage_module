@@ -220,6 +220,59 @@ export function useFrappeApi() {
     }, 'GET')
   }
 
+  // Quotation Module Masters APIs
+  const getQuotationMasters = async () => {
+    return await call('brokerage_module.brokerage_module.api.get_quotation_masters', {}, 'GET')
+  }
+
+  const saveQuotationContainerType = async (data = {}) => {
+    return await call('brokerage_module.brokerage_module.api.save_quotation_container_type', { data }, 'POST')
+  }
+
+  const deleteQuotationContainerType = async (name) => {
+    return await call('brokerage_module.brokerage_module.api.delete_quotation_container_type', { name }, 'POST')
+  }
+
+  const saveQuotationPort = async (data = {}) => {
+    return await call('brokerage_module.brokerage_module.api.save_quotation_port', { data }, 'POST')
+  }
+
+  const deleteQuotationPort = async (name) => {
+    return await call('brokerage_module.brokerage_module.api.delete_quotation_port', { name }, 'POST')
+  }
+
+  const saveQuotationContainerExpense = async (data = {}) => {
+    return await call('brokerage_module.brokerage_module.api.save_quotation_container_expense', { data }, 'POST')
+  }
+
+  const deleteQuotationContainerExpense = async (name) => {
+    return await call('brokerage_module.brokerage_module.api.delete_quotation_container_expense', { name }, 'POST')
+  }
+
+  const saveQuotationPortFreightType = async (data = {}) => {
+    return await call('brokerage_module.brokerage_module.api.save_quotation_port_freight_type', { data }, 'POST')
+  }
+
+  const deleteQuotationPortFreightType = async (name) => {
+    return await call('brokerage_module.brokerage_module.api.delete_quotation_port_freight_type', { name }, 'POST')
+  }
+
+  const saveQuotationPortWiseFreight = async (data = {}) => {
+    return await call('brokerage_module.brokerage_module.api.save_quotation_port_wise_freight', { data }, 'POST')
+  }
+
+  const deleteQuotationPortWiseFreight = async (name) => {
+    return await call('brokerage_module.brokerage_module.api.delete_quotation_port_wise_freight', { name }, 'POST')
+  }
+
+  const saveQuotationStockItem = async (data = {}) => {
+    return await call('brokerage_module.brokerage_module.api.save_quotation_stock_item', { data }, 'POST')
+  }
+
+  const deleteQuotationStockItem = async (name) => {
+    return await call('brokerage_module.brokerage_module.api.delete_quotation_stock_item', { name }, 'POST')
+  }
+
   return {
     bootState,
     boot,
@@ -250,6 +303,19 @@ export function useFrappeApi() {
     getPaymentRegister,
     getReceiptRegister,
     getFullVoucher,
+    getQuotationMasters,
+    saveQuotationContainerType,
+    deleteQuotationContainerType,
+    saveQuotationPort,
+    deleteQuotationPort,
+    saveQuotationContainerExpense,
+    deleteQuotationContainerExpense,
+    saveQuotationPortFreightType,
+    deleteQuotationPortFreightType,
+    saveQuotationPortWiseFreight,
+    deleteQuotationPortWiseFreight,
+    saveQuotationStockItem,
+    deleteQuotationStockItem,
   }
 }
 

@@ -30,6 +30,11 @@ from brokerage_module.brokerage_module.api import (
     get_payment_register,
     get_receipt_register,
     get_full_voucher,
+    get_quotation_masters,
+    save_quotation_stock_item,
+    delete_quotation_stock_item,
+    save_quotation_container_type,
+    save_quotation_port,
 )
 
 
@@ -705,6 +710,58 @@ def run_comprehensive_test_suite():
     t.assert_true(fv_rcp["is_settlement_entry"] is True, "Receipt full voucher must be marked as settlement entry")
     t.assert_true(fv_rcp["target_voucher_no"] == s_v_no, "Receipt full voucher must point to linked target sales voucher")
     print("  [PASS] get_full_voucher verified for Purchase, Sales, Payment, and Receipt with auto-detection & link resolution.")
+
+    # --------------------------------------------------------------------------
+    # SUITE 9: QUOTATION MODULE MASTERS & DECOUPLED CUSTOM STOCK ARCHITECTURE
+    # --------------------------------------------------------------------------
+    print("\n>>> SUITE 9: Quotation Module Masters & Decoupled Stock Architecture")
+
+    q_masters = get_quotation_masters()
+    t.assert_true("container_types" in q_masters, "Must return container types")
+    t.assert_true("ports" in q_masters, "Must return ports")
+    t.assert_true("container_expenses" in q_masters, "Must return container expenses")
+    t.assert_true("port_freight_types" in q_masters, "Must return port freight types")
+    t.assert_true("port_wise_freights" in q_masters, "Must return port wise freights")
+    t.assert_true("stock_items" in q_masters, "Must return quotation custom stock items")
+
+    ct_names = [ct["container_type"] for ct in q_masters["container_types"]]
+    t.assert_true("20 Feet" in ct_names and "40 Feet" in ct_names, "Container types must include 20 Feet and 40 Feet")
+    print(f"  [PASS] Container Type Master verified: {ct_names}")
+
+    port_names = [p["port_name"] for p in q_masters["ports"]]
+    t.assert_true("JNPT" in port_names and "PENANG" in port_names, "Ports must include JNPT and PENANG")
+    print(f"  [PASS] Port Master verified: {len(port_names)} ports ({port_names})")
+
+    t.assert_true(len(q_masters["container_expenses"]) >= 2, "Must contain port container expenses")
+    print(f"  [PASS] Container Expenses Master verified: {len(q_masters['container_expenses'])} port expense matrices")
+
+    pft_names = [pft["port_freight_name"] for pft in q_masters["port_freight_types"]]
+    t.assert_true("20 JNPT" in pft_names and "40 MUNDRA" in pft_names, "Freight types must include 20 JNPT and 40 MUNDRA")
+    print(f"  [PASS] Port Freight Types verified: {len(pft_names)} lanes")
+
+    t.assert_true(len(q_masters["port_wise_freights"]) >= 2, "Must return port wise freights")
+    penang_rates = [pwf for pwf in q_masters["port_wise_freights"] if pwf["port"] == "PENANG"]
+    t.assert_true(len(penang_rates) > 0 and len(penang_rates[0]["rates"]) >= 6, "PENANG must have 6 ocean freight lane rates")
+    print("  [PASS] Port wise Freight Master verified with 6-lane ocean freight rate matrix.")
+
+    # Custom Stock Item isolation check
+    test_q_item = "TEST-CUSTOM-QUOTATION-PRODUCT-99"
+    saved_q_item = save_quotation_stock_item({
+        "product_name": test_q_item,
+        "sorting_number": 9,
+        "notes": "Custom test export pulses",
+    })
+    t.assert_true(saved_q_item["product_name"] == test_q_item, "Quotation custom item saved")
+
+    # Strict isolation verification: Must NOT exist in Brokerage Item or Broker Voucher Item
+    t.assert_true(not frappe.db.exists("Item", test_q_item), "Quotation item MUST NOT exist in Brokerage Item inventory")
+    t.assert_true(not frappe.db.exists("Broker Voucher Item", {"item": test_q_item}), "Quotation item MUST NOT exist in Brokerage Voucher Item table")
+    print("  [PASS] Custom Quotation Item verified STRICTLY DECOUPLED from Brokerage inventory & ledgers.")
+
+    # Cleanup test custom item
+    delete_quotation_stock_item(test_q_item)
+    t.assert_true(not frappe.db.exists("Quotation Stock Item", test_q_item), "Test quotation item cleaned up")
+    print("  [PASS] Quotation master CRUD lifecycle verified.")
 
     print("\n" + "=" * 70)
     print(f"TEST SUITE COMPLETED: {t.passed} ASSERTIONS PASSED, {t.failed} FAILED")

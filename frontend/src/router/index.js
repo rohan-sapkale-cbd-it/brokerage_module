@@ -8,6 +8,7 @@ import BrokersView from '../views/BrokersView.vue'
 import RateConfigsView from '../views/RateConfigsView.vue'
 import RegistersView from '../views/RegistersView.vue'
 import ItemsView from '../views/ItemsView.vue'
+import QuotationMastersView from '../views/QuotationMastersView.vue'
 
 const routes = [
   {
@@ -15,6 +16,16 @@ const routes = [
     name: 'Dashboard',
     component: DashboardView,
     meta: { title: 'Dashboard — Brokerage Desk' },
+  },
+  {
+    path: '/quotation',
+    name: 'QuotationMasters',
+    component: QuotationMastersView,
+    meta: { title: 'Quotation Module Masters — Brokerage & Quotation Desk' },
+  },
+  {
+    path: '/quotation-masters',
+    redirect: '/quotation',
   },
   {
     path: '/purchase',

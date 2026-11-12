@@ -2,6 +2,60 @@
   <div id="main-layout">
     <div id="content-area">
       <div style="max-width: 900px; padding: 4px 0 20px;">
+        <!-- PRIMARY GATEWAY MENU: DUAL MODULE CHOOSER (BROKERAGE & QUOTATION) -->
+        <div class="gateway-dual-menu-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 16px;">🏛️</span>
+              <span style="font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.8px; color: #94a3b8; font-weight: 800;">
+                Enterprise Gateway Menu · Select Module
+              </span>
+            </div>
+            <span class="badge badge-amber" style="font-size: 10.5px; font-weight: 700;">
+              Dual Modules Active
+            </span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px;">
+            <!-- Option 1: Broker Module (Currently In) -->
+            <div class="gateway-mod-box active">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="font-size: 26px;">💼</span>
+                  <div>
+                    <div style="font-weight: 800; font-size: 14.5px; color: #fff;">Broker Module</div>
+                    <div style="font-size: 11px; color: #cbd5e1; margin-top: 1px;">Trading vouchers &amp; settlement desk</div>
+                  </div>
+                </div>
+                <span class="badge badge-green" style="font-size: 10px;">Current</span>
+              </div>
+              <div style="font-size: 10.5px; color: #94a3b8; margin-top: 8px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 5px;">
+                Purchase (F9), Sell (F8), Payment, Receipt, Brokers &amp; Registers
+              </div>
+            </div>
+
+            <!-- Option 2: Quotation Module -->
+            <div class="gateway-mod-box clickable" @click="router.push('/quotation')">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="font-size: 26px;">🚢</span>
+                  <div>
+                    <div style="font-weight: 800; font-size: 14.5px; color: #fff; display: flex; align-items: center; gap: 6px;">
+                      <span>Quotation Module</span>
+                      <span class="badge badge-amber" style="font-size: 9.5px;">Custom Items</span>
+                    </div>
+                    <div style="font-size: 11px; color: #cbd5e1; margin-top: 1px;">Port freight &amp; independent stock</div>
+                  </div>
+                </div>
+                <span class="btn btn-sm btn-primary" style="font-size: 10.5px; padding: 2px 8px;">Open ↗</span>
+              </div>
+              <div style="font-size: 10.5px; color: #94a3b8; margin-top: 8px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 5px;">
+                Container Types, Ports, Freight Types, Port wise Freight &amp; Stock Master
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Header -->
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
           <div style="display: flex; align-items: center; gap: 12px;">
@@ -513,5 +567,39 @@ onUnmounted(() => {
 body.dark-mode .cat-toggle-btn.active {
   background: #1e293b;
   color: #60a5fa;
+}
+
+.gateway-dual-menu-card {
+  background: linear-gradient(135deg, #0b1d38 0%, #132b4e 100%);
+  border-radius: 10px;
+  padding: 16px 18px;
+  color: #fff;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-md);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.gateway-mod-box {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  padding: 12px 14px;
+  transition: all 0.2s ease;
+}
+
+.gateway-mod-box.active {
+  background: rgba(37, 99, 235, 0.2);
+  border: 2px solid #3b82f6;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.gateway-mod-box.clickable {
+  cursor: pointer;
+}
+
+.gateway-mod-box.clickable:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: #38bdf8;
+  transform: translateY(-1px);
 }
 </style>
