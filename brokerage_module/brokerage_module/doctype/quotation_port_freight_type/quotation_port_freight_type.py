@@ -5,3 +5,4 @@ from frappe.model.document import Document
 
 class QuotationPortFreightType(Document):
 	pass
+

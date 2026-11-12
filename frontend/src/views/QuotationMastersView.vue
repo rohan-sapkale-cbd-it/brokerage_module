@@ -1638,3 +1638,4 @@ const formatCurrency = (val) => {
   to { transform: rotate(360deg); }
 }
 </style>
+
