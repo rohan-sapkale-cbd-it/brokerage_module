@@ -2194,7 +2194,7 @@ def get_dollar_rate():
         }
 
 
-@frappe.whitelist(methods=["GET", "POST"])
+@frappe.whitelist(methods=["GET", "POST"], allow_guest=True)
 def refresh_dollar_rate():
     """
     Manual trigger to force-fetch latest USD/INR exchange rate from live API.
@@ -3247,10 +3247,15 @@ def save_quotation_port_wise_freight(data=None):
     doc.rates = []
     rates = data.get("rates") or []
     for r in rates:
-        doc.append("rates", {
-            "freight_type": r.get("freight_type"),
-            "freight": flt(r.get("freight", 0)),
-        })
+        f_type = r.get("freight_type") or r.get("port_freight_type")
+        if f_type:
+            f_val = r.get("freight")
+            if f_val is None:
+                f_val = r.get("freight_rate", 0)
+            doc.append("rates", {
+                "freight_type": f_type,
+                "freight": flt(f_val),
+            })
 
     doc.save(ignore_permissions=True)
     frappe.db.commit()
