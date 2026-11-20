@@ -1,4 +1,4 @@
-name: CI Pipeline
+name: CI & Docker Pipeline
 
 on:
   push:
@@ -8,6 +8,9 @@ on:
       - version-16
       - development
       - developement
+    tags:
+      - 'v*.*.*'
+      - 'v*'
   pull_request:
     branches:
       - main
@@ -16,12 +19,29 @@ on:
       - development
       - developement
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Docker image custom tag (e.g. latest, v1.0.0, dev)'
+        required: false
+        default: 'latest'
+      push:
+        description: 'Push image to container registries?'
+        required: false
+        type: boolean
+        default: true
 
 concurrency:
   group: ci-brokerage-module-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
+  # ============================================================================
+  # Stage 1: Frontend Lint, Dependencies & Production Asset Build
+  # ============================================================================
   frontend:
     name: Frontend Lint & Build
     runs-on: ubuntu-latest
@@ -46,15 +66,18 @@ jobs:
         run: |
           npm run build
 
-      - name: Verify Built Frontend Assets
+      - name: Verify Production Assets
         run: |
-          test -f brokerage_module/public/frontend/assets/index.js || { echo "Frontend build failed: index.js missing"; exit 1; }
-          test -f brokerage_module/public/frontend/assets/index.css || { echo "Frontend build failed: index.css missing"; exit 1; }
+          test -f brokerage_module/public/frontend/assets/index.js || { echo "::error::Frontend index.js missing"; exit 1; }
+          test -f brokerage_module/public/frontend/assets/index.css || { echo "::error::Frontend index.css missing"; exit 1; }
           echo "Production frontend assets verified successfully."
           ls -lh brokerage_module/public/frontend/assets/
 
+  # ============================================================================
+  # Stage 2: Frappe Backend Integration & Comprehensive Test Suite
+  # ============================================================================
   backend:
-    name: Frappe Backend & Integration Tests
+    name: Frappe Backend & Unit Tests
     runs-on: ubuntu-latest
     needs: frontend
     strategy:
@@ -80,7 +103,7 @@ jobs:
           - 11000:6379
 
     steps:
-      - name: Checkout Code
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
       - name: Setup Python
@@ -104,7 +127,7 @@ jobs:
           pip install frappe-bench
           bench init --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
 
-      - name: Install Brokerage Module & Create Test Site
+      - name: Install App & Create Test Site
         working-directory: /home/runner/frappe-bench
         run: |
           bench get-app brokerage_module $GITHUB_WORKSPACE
@@ -129,3 +152,106 @@ jobs:
           bench --site test_site execute brokerage_module.test_brokerage_comprehensive.run_comprehensive_test_suite
         env:
           TYPE: server
+
+  # ============================================================================
+  # Stage 3: Docker Build & Push (Docker Hub + GitHub Container Registry)
+  # ============================================================================
+  docker:
+    name: Build & Push Docker Image
+    runs-on: ubuntu-latest
+    needs: [frontend, backend]
+    if: |
+      always() &&
+      (needs.frontend.result == 'success') &&
+      (needs.backend.result == 'success' || needs.backend.result == 'skipped') &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU (Multi-platform emulation)
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Detect Available Registries & Secrets
+        id: creds
+        run: |
+          # 1. GitHub Container Registry (ghcr.io) is always available via GITHUB_TOKEN
+          echo "ghcr_ready=true" >> $GITHUB_OUTPUT
+
+          # 2. Check for Docker Hub credentials (support multiple secret naming conventions)
+          DOCKERHUB_USER="${{ secrets.DOCKERHUB_USERNAME || secrets.DOCKER_USERNAME || '0sapkale070rohan0' }}"
+          DOCKERHUB_PASS="${{ secrets.DOCKERHUB_TOKEN || secrets.DOCKER_TOKEN || secrets.DOCKERHUB_PASSWORD || secrets.DOCKER_PASSWORD || secrets.DOCKER_HUB_TOKEN || secrets.REPO_TOKEN }}"
+
+          if [ -n "$DOCKERHUB_PASS" ]; then
+            echo "dockerhub_user=$DOCKERHUB_USER" >> $GITHUB_OUTPUT
+            echo "dockerhub_ready=true" >> $GITHUB_OUTPUT
+            echo "Docker Hub credentials detected for user: $DOCKERHUB_USER"
+          else
+            echo "dockerhub_ready=false" >> $GITHUB_OUTPUT
+            echo "Docker Hub secret not found. Set DOCKERHUB_TOKEN in GitHub repository secrets if pushing to Docker Hub."
+          fi
+
+      # Always log in to GitHub Container Registry (GHCR) using repository token
+      - name: Log in to GitHub Container Registry (ghcr.io)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Log in to Docker Hub if credentials are provided (continue on error so workflow never breaks)
+      - name: Log in to Docker Hub (docker.io)
+        id: dockerhub-login
+        if: steps.creds.outputs.dockerhub_ready == 'true'
+        uses: docker/login-action@v3
+        continue-on-error: true
+        with:
+          username: ${{ steps.creds.outputs.dockerhub_user }}
+          password: ${{ secrets.DOCKERHUB_TOKEN || secrets.DOCKER_TOKEN || secrets.DOCKERHUB_PASSWORD || secrets.DOCKER_PASSWORD || secrets.DOCKER_HUB_TOKEN || secrets.REPO_TOKEN }}
+
+      # Extract metadata & tags for GHCR and Docker Hub
+      - name: Extract Docker Metadata & Tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: |
+            ghcr.io/${{ github.repository }}
+            ${{ steps.creds.outputs.dockerhub_ready == 'true' && steps.dockerhub-login.outcome == 'success' && format('{0}/brokerage-module', steps.creds.outputs.dockerhub_user) || '' }}
+          flavor: |
+            latest=auto
+          tags: |
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/cbd-rohan' || github.ref == 'refs/heads/version-16' }}
+            type=ref,event=branch
+            type=ref,event=tag
+            type=sha,prefix=sha-,format=short
+            type=raw,value=${{ github.event.inputs.tag }},enable=${{ github.event.inputs.tag != '' }}
+
+      # Build and push multi-stage container image
+      - name: Build & Push Docker Image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
+          push: ${{ github.event.inputs.push != 'false' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Pipeline Execution Summary
+        run: |
+          echo "### 🚀 Container Image Build & Publish Summary" >> $GITHUB_STEP_SUMMARY
+          echo "- **GitHub Packages (GHCR)**: \`ghcr.io/${{ github.repository }}:latest\` ✅" >> $GITHUB_STEP_SUMMARY
+          if [ "${{ steps.dockerhub-login.outcome }}" == "success" ]; then
+            echo "- **Docker Hub**: \`docker.io/${{ steps.creds.outputs.dockerhub_user }}/brokerage-module:latest\` ✅" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "- **Docker Hub**: Notice - To push to Docker Hub, verify that \`DOCKERHUB_TOKEN\` secret is a Personal Access Token created at https://hub.docker.com/settings/security (not a GitHub token)." >> $GITHUB_STEP_SUMMARY
+          fi
+          echo "- **Pushed Tags**:" >> $GITHUB_STEP_SUMMARY
+          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+          echo "${{ steps.meta.outputs.tags }}" >> $GITHUB_STEP_SUMMARY
+          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
