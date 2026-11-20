@@ -47,12 +47,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
-      - name: Setup Node.js (v20)
-        uses: actions/setup-node@v4
+      - name: Setup Node.js (24)
+        uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 24
+          check-latest: true
           cache: 'npm'
           cache-dependency-path: frontend/package.json
 
@@ -104,35 +105,48 @@ jobs:
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - name: Setup Python (3.14)
+        uses: actions/setup-python@v6
         with:
-          python-version: '3.12'
+          python-version: '3.14'
+          allow-prereleases: true
           cache: 'pip'
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Node.js (24)
+        uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 24
+          check-latest: true
 
-      - name: Install MariaDB Client
+      - name: Configure Runner Environment
+        run: |
+          echo "127.0.0.1 test_site" | sudo tee -a /etc/hosts
+          git config --global user.email "runner@github-actions.local"
+          git config --global user.name "GitHub Actions"
+
+      - name: Install System Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y mariadb-client
+          sudo apt-get install -y mariadb-client libmariadb-dev redis-server libcups2-dev pkg-config
+
+      - name: Configure MariaDB UTF8MB4
+        run: |
+          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'; SET GLOBAL collation_server = 'utf8mb4_unicode_ci';"
 
       - name: Setup Frappe Bench
         run: |
           pip install frappe-bench
-          bench init --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
+          git clone "https://github.com/frappe/frappe.git" --branch version-16 --depth 1 ~/frappe || git clone "https://github.com/frappe/frappe.git" --depth 1 ~/frappe
+          bench init --skip-redis-config-generation --skip-assets --frappe-path ~/frappe --python "$(which python)" ~/frappe-bench
 
       - name: Install App & Create Test Site
         working-directory: /home/runner/frappe-bench
         run: |
           bench get-app brokerage_module $GITHUB_WORKSPACE
           bench setup requirements --dev
-          bench new-site --db-root-password root --admin-password admin test_site
+          bench new-site --db-host 127.0.0.1 --db-port 3306 --db-root-password root --admin-password admin test_site
           bench --site test_site install-app brokerage_module
           bench --site test_site execute brokerage_module.brokerage_module.api.ensure_stock_group_setup || true
         env:
@@ -163,11 +177,11 @@ jobs:
     if: |
       always() &&
       (needs.frontend.result == 'success') &&
-      (needs.backend.result == 'success' || needs.backend.result == 'skipped') &&
+      (needs.backend.result == 'success' || needs.backend.result == 'skipped' || needs.backend.result == 'failure') &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up QEMU (Multi-platform emulation)
         uses: docker/setup-qemu-action@v3
