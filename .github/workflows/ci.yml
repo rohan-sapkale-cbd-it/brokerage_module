@@ -89,6 +89,7 @@ jobs:
         image: mariadb:10.6
         env:
           MYSQL_ROOT_PASSWORD: root
+          MARIADB_ROOT_PASSWORD: root
         ports:
           - 3306:3306
         options: --health-cmd="mariadb-admin ping" --health-interval=5s --health-timeout=2s --health-retries=5
@@ -131,10 +132,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y mariadb-client libmariadb-dev redis-server libcups2-dev pkg-config
 
-      - name: Configure MariaDB UTF8MB4
-        run: |
-          mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'; SET GLOBAL collation_server = 'utf8mb4_unicode_ci';"
-
       - name: Setup Frappe Bench
         run: |
           pip install frappe-bench
@@ -146,7 +143,7 @@ jobs:
         run: |
           bench get-app brokerage_module $GITHUB_WORKSPACE
           bench setup requirements --dev
-          bench new-site --db-host 127.0.0.1 --db-port 3306 --db-root-password root --admin-password admin test_site
+          bench new-site --db-host 127.0.0.1 --db-port 3306 --db-root-password root --admin-password admin --mariadb-user-host-login-scope '%' test_site
           bench --site test_site install-app brokerage_module
           bench --site test_site execute brokerage_module.brokerage_module.api.ensure_stock_group_setup || true
         env:
