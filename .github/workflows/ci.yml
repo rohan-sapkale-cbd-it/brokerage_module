@@ -86,7 +86,7 @@ jobs:
 
     services:
       mariadb:
-        image: mariadb:10.6
+        image: mariadb:11.8
         env:
           MYSQL_ROOT_PASSWORD: root
           MARIADB_ROOT_PASSWORD: root
@@ -121,11 +121,26 @@ jobs:
           node-version: 24
           check-latest: true
 
-      - name: Configure Runner Environment
+      - name: Configure Runner Environment & Disable Client SSL
         run: |
           echo "127.0.0.1 test_site" | sudo tee -a /etc/hosts
           git config --global user.email "runner@github-actions.local"
           git config --global user.name "GitHub Actions"
+
+          # Prevent 'TLS/SSL error: SSL is required, but the server does not support it'
+          cat << 'EOF' > ~/.my.cnf
+          [client]
+          skip-ssl
+
+          [mysql]
+          skip-ssl
+
+          [mariadb]
+          skip-ssl
+          EOF
+          chmod 600 ~/.my.cnf
+          sudo mkdir -p /etc/mysql/conf.d
+          sudo cp ~/.my.cnf /etc/mysql/conf.d/skip-ssl.cnf 2>/dev/null || true
 
       - name: Install System Dependencies
         run: |
