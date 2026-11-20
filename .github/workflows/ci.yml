@@ -1,38 +1,40 @@
-name: CI
+name: CI Pipeline
 
 on:
   push:
     branches:
       - main
       - cbd-rohan
+      - version-16
       - development
       - developement
-      - version-16
   pull_request:
     branches:
       - main
       - cbd-rohan
+      - version-16
       - development
       - developement
-      - version-16
+  workflow_dispatch:
 
 concurrency:
-  group: ci-brokerage_module-${{ github.ref }}
+  group: ci-brokerage-module-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   frontend:
-    name: Frontend Build
-    runs-on: ubuntu-24.04
+    name: Frontend Lint & Build
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v6
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
-      - name: Setup Node
-        uses: actions/setup-node@v6
+      - name: Setup Node.js (v20)
+        uses: actions/setup-node@v4
         with:
-          node-version: 24
-          check-latest: true
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: frontend/package.json
 
       - name: Install Frontend Dependencies
         working-directory: frontend
@@ -42,58 +44,67 @@ jobs:
       - name: Build Production Frontend Assets
         working-directory: frontend
         run: |
-          npx vite build
+          npm run build
+
+      - name: Verify Built Frontend Assets
+        run: |
+          test -f brokerage_module/public/frontend/assets/index.js || { echo "Frontend build failed: index.js missing"; exit 1; }
+          test -f brokerage_module/public/frontend/assets/index.css || { echo "Frontend build failed: index.css missing"; exit 1; }
+          echo "Production frontend assets verified successfully."
+          ls -lh brokerage_module/public/frontend/assets/
 
   backend:
-    name: Backend Server Tests
-    runs-on: ubuntu-24.04
+    name: Frappe Backend & Integration Tests
+    runs-on: ubuntu-latest
     needs: frontend
     strategy:
       fail-fast: false
 
     services:
-      redis-cache:
-        image: redis:alpine
-        ports:
-          - 13000:6379
-      redis-queue:
-        image: redis:alpine
-        ports:
-          - 11000:6379
       mariadb:
-        image: mariadb:11.8
+        image: mariadb:10.6
         env:
           MYSQL_ROOT_PASSWORD: root
         ports:
           - 3306:3306
-        options: --health-cmd="mariadb-admin ping" --health-interval=5s --health-timeout=2s --health-retries=3
+        options: --health-cmd="mariadb-admin ping" --health-interval=5s --health-timeout=2s --health-retries=5
+
+      redis-cache:
+        image: redis:alpine
+        ports:
+          - 13000:6379
+
+      redis-queue:
+        image: redis:alpine
+        ports:
+          - 11000:6379
 
     steps:
-      - name: Clone
-        uses: actions/checkout@v6
+      - name: Checkout Code
+        uses: actions/checkout@v4
 
       - name: Setup Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v5
         with:
-          python-version: '3.14'
+          python-version: '3.12'
+          cache: 'pip'
 
-      - name: Setup Node
-        uses: actions/setup-node@v6
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 24
-          check-latest: true
+          node-version: 20
 
       - name: Install MariaDB Client
         run: |
-          sudo apt update
+          sudo apt-get update
           sudo apt-get install -y mariadb-client
 
-      - name: Setup Bench
+      - name: Setup Frappe Bench
         run: |
           pip install frappe-bench
           bench init --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
 
-      - name: Install App & Create Test Site
+      - name: Install Brokerage Module & Create Test Site
         working-directory: /home/runner/frappe-bench
         run: |
           bench get-app brokerage_module $GITHUB_WORKSPACE
@@ -104,10 +115,17 @@ jobs:
         env:
           CI: 'Yes'
 
-      - name: Run Backend Integration & Voucher Tests
+      - name: Run Backend Integration Tests
         working-directory: /home/runner/frappe-bench
         run: |
           bench --site test_site set-config allow_tests true
           bench --site test_site execute brokerage_module.test_brokerage_backend.run_tests
+        env:
+          TYPE: server
+
+      - name: Run Comprehensive Audit Suite (17 DocTypes & 44 Endpoints)
+        working-directory: /home/runner/frappe-bench
+        run: |
+          bench --site test_site execute brokerage_module.test_brokerage_comprehensive.run_comprehensive_test_suite
         env:
           TYPE: server
