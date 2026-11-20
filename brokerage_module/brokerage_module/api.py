@@ -197,35 +197,39 @@ def get_items(query=None, stock_group=None, limit=100):
     stock_group = stock_group or frappe.form_dict.get("stock_group")
     limit = int(limit or frappe.form_dict.get("limit") or 100)
 
-    filters = {"disabled": 0}
-    if stock_group:
+    filters = {}
+    if frappe.db.has_column("Item", "disabled"):
+        filters["disabled"] = 0
+    if stock_group and frappe.db.has_column("Item", "stock_group"):
         filters["stock_group"] = stock_group
 
     has_hsn = frappe.db.has_column("Item", "hsn_code")
 
     or_filters = []
     if query:
-        or_filters = [
-            ["item_name", "like", f"%{query}%"],
-            ["item_code", "like", f"%{query}%"],
-            ["name", "like", f"%{query}%"],
-        ]
+        or_filters = [["name", "like", f"%{query}%"]]
+        if frappe.db.has_column("Item", "item_name"):
+            or_filters.append(["item_name", "like", f"%{query}%"])
+        if frappe.db.has_column("Item", "item_code"):
+            or_filters.append(["item_code", "like", f"%{query}%"])
         if has_hsn:
             or_filters.append(["hsn_code", "like", f"%{query}%"])
 
-    fields = ["name", "item_code", "item_name", "item_group", "stock_uom", "stock_group", "gst_rate", "standard_rate", "description"]
-    if has_hsn:
-        fields.append("hsn_code")
+    candidate_fields = ["item_code", "item_name", "item_group", "stock_uom", "stock_group", "gst_rate", "standard_rate", "description", "hsn_code"]
+    fields = ["name"] + [f for f in candidate_fields if frappe.db.has_column("Item", f)]
+    order_by = "item_name asc" if frappe.db.has_column("Item", "item_name") else "name asc"
 
     records = frappe.get_all(
         "Item",
         filters=filters,
         or_filters=or_filters if query else None,
         fields=fields,
-        order_by="item_name asc",
+        order_by=order_by,
         limit=limit,
     )
     for r in records:
+        if not r.get("item_name"):
+            r["item_name"] = r.get("item_code") or r.get("name")
         if not r.get("stock_group"):
             r["stock_group"] = "Sugar"
         if r.get("gst_rate") is None:
@@ -440,51 +444,53 @@ def search_entities(doctype=None, query=None, limit=30, for_purchase=None, for_s
         ]
 
     elif doctype == "Supplier":
-        fields = ["name", "supplier_name", "supplier_group"]
+        candidate_fields = ["supplier_name", "supplier_group"]
+        fields = ["name"] + [f for f in candidate_fields if frappe.db.has_column("Supplier", f)]
         or_filters = []
         if query:
-            or_filters = [
-                ["supplier_name", "like", f"%{query}%"],
-                ["name", "like", f"%{query}%"],
-            ]
+            or_filters = [["name", "like", f"%{query}%"]]
+            if frappe.db.has_column("Supplier", "supplier_name"):
+                or_filters.append(["supplier_name", "like", f"%{query}%"])
+        order_by = "supplier_name asc" if frappe.db.has_column("Supplier", "supplier_name") else "name asc"
         records = frappe.get_all(
             "Supplier",
             or_filters=or_filters if query else None,
             fields=fields,
             limit=limit,
-            order_by="supplier_name asc",
+            order_by=order_by,
         )
         return [
             {
                 "id": r.name,
                 "name": r.name,
-                "label": r.supplier_name or r.name,
-                "sub": r.supplier_group or "",
+                "label": r.get("supplier_name") or r.name,
+                "sub": r.get("supplier_group") or "",
             }
             for r in records
         ]
 
     elif doctype == "Customer":
-        fields = ["name", "customer_name", "customer_group"]
+        candidate_fields = ["customer_name", "customer_group"]
+        fields = ["name"] + [f for f in candidate_fields if frappe.db.has_column("Customer", f)]
         or_filters = []
         if query:
-            or_filters = [
-                ["customer_name", "like", f"%{query}%"],
-                ["name", "like", f"%{query}%"],
-            ]
+            or_filters = [["name", "like", f"%{query}%"]]
+            if frappe.db.has_column("Customer", "customer_name"):
+                or_filters.append(["customer_name", "like", f"%{query}%"])
+        order_by = "customer_name asc" if frappe.db.has_column("Customer", "customer_name") else "name asc"
         records = frappe.get_all(
             "Customer",
             or_filters=or_filters if query else None,
             fields=fields,
             limit=limit,
-            order_by="customer_name asc",
+            order_by=order_by,
         )
         return [
             {
                 "id": r.name,
                 "name": r.name,
-                "label": r.customer_name or r.name,
-                "sub": r.customer_group or "",
+                "label": r.get("customer_name") or r.name,
+                "sub": r.get("customer_group") or "",
             }
             for r in records
         ]
@@ -518,34 +524,38 @@ def search_entities(doctype=None, query=None, limit=30, for_purchase=None, for_s
 
     elif doctype == "Item":
         has_hsn = frappe.db.has_column("Item", "hsn_code")
-        fields = ["name", "item_name", "item_group", "stock_uom", "stock_group", "gst_rate"]
-        if has_hsn:
-            fields.append("hsn_code")
+        candidate_fields = ["item_name", "item_group", "stock_uom", "stock_group", "gst_rate", "hsn_code"]
+        fields = ["name"] + [f for f in candidate_fields if frappe.db.has_column("Item", f)]
         or_filters = []
         if query:
-            or_filters = [
-                ["item_name", "like", f"%{query}%"],
-                ["name", "like", f"%{query}%"],
-            ]
+            or_filters = [["name", "like", f"%{query}%"]]
+            if frappe.db.has_column("Item", "item_name"):
+                or_filters.append(["item_name", "like", f"%{query}%"])
             if has_hsn:
                 or_filters.append(["hsn_code", "like", f"%{query}%"])
+
+        item_filters = {}
+        if frappe.db.has_column("Item", "disabled"):
+            item_filters["disabled"] = 0
+
+        order_by = "item_name asc" if frappe.db.has_column("Item", "item_name") else "name asc"
         records = frappe.get_all(
             "Item",
-            filters={"disabled": 0},
+            filters=item_filters,
             or_filters=or_filters if query else None,
             fields=fields,
             limit=limit,
-            order_by="item_name asc",
+            order_by=order_by,
         )
         return [
             {
                 "id": r.name,
                 "name": r.name,
-                "label": r.item_name or r.name,
-                "sub": f"Group: {r.stock_group or 'Sugar'} | HSN: {r.get('hsn_code') or '—'} | {r.stock_uom or 'Qtl'} | GST: {flt(r.gst_rate if r.gst_rate is not None else 5.0)}%",
-                "uom": r.stock_uom or "Quintal",
-                "stock_group": r.stock_group or "Sugar",
-                "gst_rate": flt(r.gst_rate if r.gst_rate is not None else 5.0),
+                "label": r.get("item_name") or r.name,
+                "sub": f"Group: {r.get('stock_group') or 'Sugar'} | HSN: {r.get('hsn_code') or '—'} | {r.get('stock_uom') or 'Qtl'} | GST: {flt(r.get('gst_rate') if r.get('gst_rate') is not None else 5.0)}%",
+                "uom": r.get("stock_uom") or "Quintal",
+                "stock_group": r.get("stock_group") or "Sugar",
+                "gst_rate": flt(r.get("gst_rate") if r.get("gst_rate") is not None else 5.0),
                 "hsn_code": r.get("hsn_code") or "",
             }
             for r in records
