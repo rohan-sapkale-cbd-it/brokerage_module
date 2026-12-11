@@ -17,8 +17,12 @@
           </div>
 
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px;">
-            <!-- Option 1: Broker Module (Currently In) -->
-            <div class="gateway-mod-box active">
+            <!-- Option 1: Broker Module -->
+            <div
+              class="gateway-mod-box"
+              :class="activeModule === 'broker' ? 'active' : 'clickable'"
+              @click="switchModule('broker')"
+            >
               <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                 <div style="display: flex; align-items: center; gap: 10px;">
                   <span style="font-size: 26px;">💼</span>
@@ -27,7 +31,8 @@
                     <div style="font-size: 11px; color: #cbd5e1; margin-top: 1px;">Trading vouchers &amp; settlement desk</div>
                   </div>
                 </div>
-                <span class="badge badge-green" style="font-size: 10px;">Current</span>
+                <span v-if="activeModule === 'broker'" class="badge badge-green" style="font-size: 10px;">Current</span>
+                <span v-else class="btn btn-sm btn-primary" style="font-size: 10.5px; padding: 2px 8px;">Open ↗</span>
               </div>
               <div style="font-size: 10.5px; color: #94a3b8; margin-top: 8px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 5px;">
                 Purchase (F9), Sell (F8), Payment, Receipt, Brokers &amp; Registers
@@ -35,7 +40,11 @@
             </div>
 
             <!-- Option 2: Quotation Module -->
-            <div class="gateway-mod-box clickable" @click="router.push('/quotation')">
+            <div
+              class="gateway-mod-box"
+              :class="activeModule === 'quotation' ? 'active' : 'clickable'"
+              @click="switchModule('quotation')"
+            >
               <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                 <div style="display: flex; align-items: center; gap: 10px;">
                   <span style="font-size: 26px;">🚢</span>
@@ -47,7 +56,8 @@
                     <div style="font-size: 11px; color: #cbd5e1; margin-top: 1px;">Port freight &amp; independent stock</div>
                   </div>
                 </div>
-                <span class="btn btn-sm btn-primary" style="font-size: 10.5px; padding: 2px 8px;">Open ↗</span>
+                <span v-if="activeModule === 'quotation'" class="badge badge-green" style="font-size: 10px;">Current</span>
+                <span v-else class="btn btn-sm btn-primary" style="font-size: 10.5px; padding: 2px 8px;">Open ↗</span>
               </div>
               <div style="font-size: 10.5px; color: #94a3b8; margin-top: 8px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 5px;">
                 Container Types, Ports, Freight Types, Port wise Freight &amp; Stock Master
@@ -56,6 +66,10 @@
           </div>
         </div>
 
+        <!-- ============================================================ -->
+        <!-- BROKER MODULE GATEWAY OPTIONS                                -->
+        <!-- ============================================================ -->
+        <template v-if="activeModule === 'broker'">
         <!-- Header -->
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
           <div style="display: flex; align-items: center; gap: 12px;">
@@ -337,12 +351,189 @@
             <kbd>Esc</kbd> Returns to Gateway from any view
           </div>
         </div>
+        </template>
+
+        <!-- ============================================================ -->
+        <!-- QUOTATION MODULE GATEWAY OPTIONS                             -->
+        <!-- ============================================================ -->
+        <template v-else>
+          <!-- Header -->
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <div style="background: var(--navy); color: #fff; width: 42px; height: 42px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.15);">
+                🚢
+              </div>
+              <div>
+                <h2 style="font-size: 17px; color: var(--navy); margin-bottom: 2px; font-weight: 700;">Gateway of Quotation Module</h2>
+                <p style="font-size: 12.5px; color: var(--muted);">Port Wise Freight, Container Types &amp; Independent Quotation Stock Masters</p>
+              </div>
+            </div>
+
+            <div class="category-toggle-group">
+              <button
+                type="button"
+                class="cat-toggle-btn"
+                :class="{ active: activeQuotationFilter === 'all' }"
+                @click="activeQuotationFilter = 'all'"
+              >
+                All
+              </button>
+              <button
+                type="button"
+                class="cat-toggle-btn"
+                :class="{ active: activeQuotationFilter === 'masters' }"
+                @click="activeQuotationFilter = 'masters'"
+              >
+                🏢 Masters
+              </button>
+              <button
+                type="button"
+                class="cat-toggle-btn"
+                :class="{ active: activeQuotationFilter === 'transactions' }"
+                @click="activeQuotationFilter = 'transactions'"
+              >
+                ⚡ Transactions
+              </button>
+            </div>
+          </div>
+
+          <!-- 1. QUOTATION MASTERS -->
+          <div v-if="activeQuotationFilter === 'all' || activeQuotationFilter === 'masters'" class="dashboard-section">
+            <div class="section-heading">
+              <span class="section-title">🏢 Quotation Masters</span>
+              <span class="section-tag">Port &amp; Container Setup</span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px;">
+              <div class="feature-card" @click="router.push('/quotation?tab=container_type')">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                  <div>
+                    <div class="card-subtitle" style="color: var(--blue);">Container Type 📦</div>
+                    <div class="card-title">{{ quotationCounts.container_types }} Types</div>
+                    <div class="card-desc">20 Feet, 40 Feet, 60 Feet specifications</div>
+                  </div>
+                  <kbd>1</kbd>
+                </div>
+              </div>
+
+              <div class="feature-card" @click="router.push('/quotation?tab=port_master')">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                  <div>
+                    <div class="card-subtitle" style="color: var(--teal);">Port Master ⚓</div>
+                    <div class="card-title">{{ quotationCounts.ports }} Ports</div>
+                    <div class="card-desc">Mundra, JNPT, Jebel Ali, Colombo, Penang, Bahrain</div>
+                  </div>
+                  <kbd>2</kbd>
+                </div>
+              </div>
+
+              <div class="feature-card" @click="router.push('/quotation?tab=container_expenses')">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                  <div>
+                    <div class="card-subtitle" style="color: #2563eb;">Container Expenses 💰</div>
+                    <div class="card-title">{{ quotationCounts.container_expenses }} Configured</div>
+                    <div class="card-desc">Port-wise handling &amp; terminal expenses</div>
+                  </div>
+                  <kbd>3</kbd>
+                </div>
+              </div>
+
+              <div class="feature-card" @click="router.push('/quotation?tab=port_freight_type')">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                  <div>
+                    <div class="card-subtitle" style="color: var(--amber);">Port Freight Type 🏷️</div>
+                    <div class="card-title">{{ quotationCounts.port_freight_types }} Types</div>
+                    <div class="card-desc">20 JNPT, 40 JNPT, 20 MUNDRA, 40 MUNDRA, etc.</div>
+                  </div>
+                  <kbd>4</kbd>
+                </div>
+              </div>
+
+              <div class="feature-card" @click="router.push('/quotation?tab=port_wise_freight')">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                  <div>
+                    <div class="card-subtitle" style="color: var(--navy);">Port wise Freight Master 🗺️</div>
+                    <div class="card-title">{{ quotationCounts.port_wise_freights }} Destinations</div>
+                    <div class="card-desc">Destination port ocean freight matrices</div>
+                  </div>
+                  <kbd>5</kbd>
+                </div>
+              </div>
+
+              <div class="feature-card" @click="router.push('/quotation?tab=stock_master')">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                  <div>
+                    <div class="card-subtitle" style="color: var(--green);">Stock Master (Custom Items) 🌾</div>
+                    <div class="card-title">{{ quotationCounts.stock_items }} Items</div>
+                    <div class="card-desc">Export pulses, grains &amp; seeds (Decoupled from inventory)</div>
+                  </div>
+                  <kbd>6</kbd>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. QUOTATION TRANSACTIONS -->
+          <div v-if="activeQuotationFilter === 'all' || activeQuotationFilter === 'transactions'" class="dashboard-section">
+            <div class="section-heading">
+              <span class="section-title">⚡ Quotation Transactions</span>
+              <span class="section-tag">Rate &amp; Quote Desk</span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px;">
+              <div class="feature-card" @click="router.push('/quotation?tab=stock_master')">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                  <div>
+                    <div class="card-subtitle" style="color: var(--amber);">Daily Rate Entry 📈</div>
+                    <div class="card-title">Ready for Entries</div>
+                    <div class="card-desc">Daily commodity pricing per kg/ton, weights &amp; port freight auto-costing</div>
+                  </div>
+                  <kbd>T1</kbd>
+                </div>
+              </div>
+
+              <div class="feature-card" @click="router.push('/quotation?tab=port_wise_freight')">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                  <div>
+                    <div class="card-subtitle" style="color: #7c3aed;">Quotation Entry 🧾</div>
+                    <div class="card-title">Ready for Entries</div>
+                    <div class="card-desc">Multi-port FOB/CIF buyer export quotation calculation</div>
+                  </div>
+                  <kbd>T2</kbd>
+                </div>
+              </div>
+
+              <div class="feature-card" style="border-color: #bfdbfe; background: #eff6ff;" @click="router.push('/quotation')">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                  <div>
+                    <div class="card-subtitle" style="color: #1d4ed8;">Quotation Overview 📑</div>
+                    <div class="card-title" style="color: #1e40af;">Full Workspace</div>
+                    <div class="card-desc">Open full Quotation Module overview &amp; master tables</div>
+                  </div>
+                  <kbd style="background: #fff; color: #1d4ed8; border-color: #bfdbfe;">G</kbd>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer Info -->
+          <div style="background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 16px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div style="display: flex; gap: 18px; flex-wrap: wrap;">
+              <div>🏢 <strong>Company:</strong> {{ defaultCompany }}</div>
+              <div>👤 <strong>User:</strong> {{ currentUser }}</div>
+              <div>🛡️ Decoupled Quotation Stock Architecture (Isolated from Brokerage Inventory)</div>
+            </div>
+            <div>
+              <kbd>Esc</kbd> Returns to Gateway from any view
+            </div>
+          </div>
+        </template>
       </div>
     </div>
 
     <!-- Right-side Gateway MenuPanel -->
     <MenuPanel
-      section-title="Gateway of Brokerage"
+      :section-title="activeModule === 'quotation' ? 'Gateway of Quotation' : 'Gateway of Brokerage'"
       :items="menuItems"
       :active-index="activeIndex"
       @select="handleSelect"
@@ -352,7 +543,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { useFrappeApi, bootState } from '../composables/useFrappeApi'
 import {
   openGlobalBrokerModal,
@@ -365,7 +556,8 @@ import { useDollarRate, currencyMode, dollarState, openDollarConverter } from '.
 import MenuPanel from '../components/common/MenuPanel.vue'
 
 const router = useRouter()
-const { getDashboardSummary, getSalesOutstandingRegister } = useFrappeApi()
+const route = useRoute()
+const { getDashboardSummary, getSalesOutstandingRegister, getQuotationMasters } = useFrappeApi()
 const { toUsd, formatUsd } = useDollarRate()
 
 const defaultCompany = computed(() => bootState.defaultCompany || 'Rajendra Narahari Lokhande')
@@ -382,7 +574,45 @@ const formatMoney = (val) => {
 }
 
 const activeIndex = ref(1)
+const activeModule = ref(route.query.module === 'quotation' ? 'quotation' : 'broker')
 const activeFilter = ref('all')
+const activeQuotationFilter = ref('all')
+
+const quotationCounts = reactive({
+  container_types: 0,
+  ports: 0,
+  container_expenses: 0,
+  port_freight_types: 0,
+  port_wise_freights: 0,
+  stock_items: 0,
+})
+const quotationLoaded = ref(false)
+
+const loadQuotationStats = async () => {
+  try {
+    const res = await getQuotationMasters()
+    if (res) {
+      quotationCounts.container_types = (res.container_types || []).length
+      quotationCounts.ports = (res.ports || []).length
+      quotationCounts.container_expenses = (res.container_expenses || []).length
+      quotationCounts.port_freight_types = (res.port_freight_types || []).length
+      quotationCounts.port_wise_freights = (res.port_wise_freights || []).length
+      quotationCounts.stock_items = (res.stock_items || []).length
+      quotationLoaded.value = true
+    }
+  } catch (e) {
+    console.error('Failed to load quotation stats:', e)
+  }
+}
+
+const switchModule = (mod) => {
+  if (activeModule.value === mod) return
+  activeModule.value = mod
+  activeIndex.value = 1
+  if (mod === 'quotation' && !quotationLoaded.value) {
+    loadQuotationStats()
+  }
+}
 
 const stats = reactive({
   brokers: { total: 0, purchase: 0, sales: 0 },
@@ -422,7 +652,7 @@ const formatCurrency = (val) => {
 }
 
 // Right-Side Gateway Menu Items
-const menuItems = [
+const brokerMenuItems = [
   // 1. OPERATIONS
   { isHeader: true, label: '⚡ OPERATIONS' },
   { key: 'P', label: 'Purchase Voucher Entry (F9)', action: () => router.push('/purchase') },
@@ -455,10 +685,37 @@ const menuItems = [
   { key: 'Q', label: 'Refresh Dashboard', action: () => { loadStats(); showToast('Dashboard refreshed') } },
 ]
 
+const quotationMenuItems = [
+  // 1. QUOTATION MASTERS
+  { isHeader: true, label: '🏢 QUOTATION MASTERS' },
+  { key: '1', label: 'Container Type', action: () => router.push('/quotation?tab=container_type') },
+  { key: '2', label: 'Port Master', action: () => router.push('/quotation?tab=port_master') },
+  { key: '3', label: 'Container Expenses', action: () => router.push('/quotation?tab=container_expenses') },
+  { key: '4', label: 'Port Freight Type', action: () => router.push('/quotation?tab=port_freight_type') },
+  { key: '5', label: 'Port wise Freight Master', action: () => router.push('/quotation?tab=port_wise_freight') },
+  { key: '6', label: 'Stock Master (Custom Items)', action: () => router.push('/quotation?tab=stock_master') },
+
+  // 2. TRANSACTIONS
+  { isHeader: true, label: '⚡ TRANSACTIONS' },
+  { key: 'T1', label: 'Daily Rate Entry', action: () => router.push('/quotation?tab=stock_master') },
+  { key: 'T2', label: 'Quotation Entry', action: () => router.push('/quotation?tab=port_wise_freight') },
+  { key: 'G', label: 'Full Quotation Workspace', action: () => router.push('/quotation') },
+
+  // 3. SYSTEM
+  { isHeader: true, label: '⚙️ SYSTEM' },
+  { key: 'B', label: 'Switch to Broker Module', action: () => switchModule('broker') },
+  { key: 'F2', label: 'Set Working Date', action: () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2' })) } },
+  { key: 'F1', label: 'Help & Shortcuts Guide', action: () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F1' })) } },
+  { key: 'Q', label: 'Refresh Masters', action: () => { loadQuotationStats(); showToast('Quotation masters refreshed') } },
+]
+
+const menuItems = computed(() => (activeModule.value === 'quotation' ? quotationMenuItems : brokerMenuItems))
+
 const handleSelect = (idx) => {
-  if (menuItems[idx].isHeader) return
+  const items = menuItems.value
+  if (!items[idx] || items[idx].isHeader) return
   activeIndex.value = idx
-  menuItems[idx].action()
+  items[idx].action()
 }
 
 const handleKeyDown = (e) => {
@@ -470,18 +727,19 @@ const handleKeyDown = (e) => {
     return
   }
 
+  const items = menuItems.value
   if (e.key === 'ArrowDown') {
     e.preventDefault()
-    let next = (activeIndex.value + 1) % menuItems.length
-    while (menuItems[next].isHeader) {
-      next = (next + 1) % menuItems.length
+    let next = (activeIndex.value + 1) % items.length
+    while (items[next].isHeader) {
+      next = (next + 1) % items.length
     }
     activeIndex.value = next
   } else if (e.key === 'ArrowUp') {
     e.preventDefault()
-    let prev = (activeIndex.value - 1 + menuItems.length) % menuItems.length
-    while (menuItems[prev].isHeader) {
-      prev = (prev - 1 + menuItems.length) % menuItems.length
+    let prev = (activeIndex.value - 1 + items.length) % items.length
+    while (items[prev].isHeader) {
+      prev = (prev - 1 + items.length) % items.length
     }
     activeIndex.value = prev
   } else if (e.key === 'Enter') {
@@ -492,6 +750,9 @@ const handleKeyDown = (e) => {
 
 onMounted(() => {
   loadStats()
+  if (activeModule.value === 'quotation') {
+    loadQuotationStats()
+  }
   window.addEventListener('keydown', handleKeyDown)
   window.addEventListener('broker-master-updated', loadStats)
   window.addEventListener('rate-config-updated', loadStats)

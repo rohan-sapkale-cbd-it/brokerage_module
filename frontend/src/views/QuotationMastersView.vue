@@ -920,12 +920,13 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { useFrappeApi } from '../composables/useFrappeApi'
 import { showToast } from '../composables/useKeyboardEngine'
 
 const router = useRouter()
+const route = useRoute()
 const {
   getQuotationMasters,
   saveQuotationContainerType,
@@ -942,7 +943,26 @@ const {
   deleteQuotationStockItem,
 } = useFrappeApi()
 
-const currentTab = ref('overview')
+const validTabs = [
+  'overview',
+  'container_type',
+  'port_master',
+  'container_expenses',
+  'port_freight_type',
+  'port_wise_freight',
+  'stock_master',
+]
+const initialTab = validTabs.includes(route.query.tab) ? route.query.tab : 'overview'
+const currentTab = ref(initialTab)
+
+watch(
+  () => route.query.tab,
+  (newTab) => {
+    if (newTab && validTabs.includes(newTab)) {
+      currentTab.value = newTab
+    }
+  }
+)
 const loading = ref(false)
 
 const masters = reactive({
